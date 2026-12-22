@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.55.15</title>
+  <title>EAN Skeneris Pro V2.55.16</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -591,6 +591,25 @@
     </div>
   </div>
 
+  <!-- MODĀLIS: Ieraksta vairs nav Admin sarakstā -->
+  <div id="missingScanModal" role="dialog" aria-modal="true" aria-labelledby="missingScanTitle" aria-describedby="missingScanMessage" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col justify-end p-2.5 sm:p-4">
+    <div class="w-full max-w-sm max-h-[calc(100dvh-1rem)] overflow-y-auto mx-auto bg-slate-900 border border-red-400/30 rounded-3xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <h3 id="missingScanTitle" class="pt-2 text-sm font-bold text-white">Ieraksta vairs nav Admin sarakstā</h3>
+        <button type="button" onclick="closeMissingScanModal()" class="min-h-11 min-w-11 shrink-0 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-base font-bold" aria-label="Aizvērt un izlemt vēlāk">✕</button>
+      </div>
+      <div class="rounded-xl border border-white/10 bg-black/40 p-3">
+        <p id="missingScanName" class="text-sm font-bold text-white line-clamp-2"></p>
+        <p id="missingScanDetails" class="mt-1 break-all font-mono text-xs text-slate-300"></p>
+      </div>
+      <p id="missingScanMessage" class="text-xs leading-relaxed text-slate-300">Labojums nav pieņemts, jo dators šo ierakstu neatrod. Sūtot vēlreiz, prece tiks pievienota Admin sarakstam ar šeit redzamo vērtību. Ja datorā ieraksti tika apvienoti, vispirms pārbaudi kopējo daudzumu.</p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="removeMissingScan()" class="flex-1 min-h-11 rounded-xl bg-white/10 text-slate-200 text-xs font-bold active:scale-95">Noņemt no telefona</button>
+        <button type="button" onclick="resendMissingScan()" class="flex-1 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95">Sūtīt vēlreiz</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODĀLIS: Preces kartīte un daudzums -->
   <div id="qtyModal" role="dialog" aria-modal="true" aria-labelledby="modalItemName" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col justify-end p-2.5 sm:p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-1rem)] overflow-y-auto mx-auto bg-slate-900 border border-white/10 rounded-3xl p-3.5 space-y-2.5 shadow-2xl">
@@ -873,12 +892,16 @@
     const RECENT_SCAN_LIMIT = 50;
     let recentScansMemory = [];
     let scanHistorySearchEntries = [];
+    let currentMissingScanId = null;
+    let isPriceCheckChosen = false;
+    let isSavingScan = false;
     function getRecentScansForRoom(scans, roomId) {
       const modeCounts = new Map();
       return scans
         .filter(scan => !scan.storeRoomId || scan.storeRoomId === roomId)
         .sort((a, b) => b.timestamp - a.timestamp)
         .filter(scan => {
+          if (scan.adminMissing) return true;
           const count = modeCounts.get(scan.mode) || 0;
           if (count >= RECENT_SCAN_LIMIT) return false;
           modeCounts.set(scan.mode, count + 1);
@@ -890,7 +913,7 @@
       recentScansMemory.unshift(scan);
       let retainedForMode = 0;
       for (let index = 0; index < recentScansMemory.length; index++) {
-        if (recentScansMemory[index].mode !== scan.mode) continue;
+        if (recentScansMemory[index].mode !== scan.mode || recentScansMemory[index].adminMissing) continue;
         retainedForMode++;
         if (retainedForMode > RECENT_SCAN_LIMIT) {
           recentScansMemory.splice(index, 1);
@@ -1042,6 +1065,7 @@
         btnLbl?.classList.add('opacity-50');
         btnRep?.classList.add('opacity-50');
         appMode = 'pricecheck';
+        isPriceCheckChosen = false;
         localStorage.setItem('ean_app_mode', 'pricecheck');
       } else {
         lockInv?.classList.add('hidden');
@@ -1050,7 +1074,7 @@
         btnInv?.classList.remove('opacity-50');
         btnLbl?.classList.remove('opacity-50');
         btnRep?.classList.remove('opacity-50');
-        if (appMode === 'pricecheck') {
+        if (appMode === 'pricecheck' && !isPriceCheckChosen) {
           appMode = 'inventory';
           localStorage.setItem('ean_app_mode', 'inventory');
         }
@@ -1087,6 +1111,7 @@
         dismissScanToast();
       }
       appMode = mode;
+      isPriceCheckChosen = isDeviceApproved && mode === 'pricecheck';
       localStorage.setItem('ean_app_mode', mode);
       renderModeButtonsState();
       resetActivityTimer();
@@ -1500,7 +1525,7 @@
     }
 
     function isAnyModalOpen() {
-      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'manualEanModal', 'unknownLabelConfirmModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
+      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
       return modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -1692,19 +1717,42 @@
     async function saveScanToDb(scanItem) {
       if (!scanItem.storeRoomId) scanItem.storeRoomId = getRoomId();
       const db = await openDb();
-      const outboxItem = makeOutboxItem('scan', scanItem);
       return new Promise((resolve, reject) => {
         const tx = db.transaction(['scans', OUTBOX_STORE], 'readwrite');
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error || new Error('Neizdevās saglabāt skenējumu.'));
         tx.onabort = () => reject(tx.error || new Error('Skenējuma saglabāšana tika pārtraukta.'));
-        try {
-          tx.objectStore('scans').put(scanItem);
-          tx.objectStore(OUTBOX_STORE).put(outboxItem);
-        } catch (error) {
-          tx.abort();
-          reject(error);
+        const scans = tx.objectStore('scans');
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        const save = () => {
+          scans.put(scanItem);
+          outbox.put(makeOutboxItem('scan', { ...scanItem, replacedIds: undefined }));
+        };
+        if (scanItem.mode !== 'repricing') {
+          save();
+          return;
         }
+        // A new price replaces this phone's earlier entry for the item, together with everything still queued for it.
+        const scansRequest = scans.getAll();
+        const outboxRequest = outbox.getAll();
+        outboxRequest.onsuccess = () => {
+          const replaced = scansRequest.result.filter(scan => scan.id !== scanItem.id && scan.mode === 'repricing' &&
+            scan.ean === scanItem.ean && (scan.storeRoomId || scanItem.storeRoomId) === scanItem.storeRoomId);
+          const rowIds = new Set(replaced.map(scan => scan.id));
+          const operations = outboxRequest.result.filter(item => rowIds.has(item.payload?.id));
+          if (!scanItem.photos?.length) {
+            const unsentPhotos = operations.filter(item => item.type === 'scan' && item.payload.photos?.length).at(-1)?.payload.photos;
+            if (unsentPhotos) {
+              scanItem.photos = unsentPhotos;
+              scanItem.photoBase64 = unsentPhotos[0];
+            }
+          }
+          // Admin may keep its row under an earlier ID, so a later delete has to name them all.
+          scanItem.replacedIds = [...new Set(replaced.flatMap(scan => [...(scan.replacedIds || []), scan.id]))].slice(-50);
+          operations.forEach(item => outbox.delete(item.opId));
+          rowIds.forEach(id => scans.delete(id));
+          save();
+        };
       });
     }
 
@@ -2301,16 +2349,24 @@
     }
 
     async function clearLocalScansHistory() {
-      if (!confirm("Vai tiešām notīrīt skenēšanas sarakstu šajā tālrunī?\n\n(Datorā dati jau ir saglabāti un netiks dzēsti!)")) return;
+      if (!confirm("Vai tiešām notīrīt skenēšanas sarakstu šajā tālrunī?\n\n(Datorā saglabātie dati netiks dzēsti. Ieraksti, kurus dators vēl nav apstiprinājis, paliks sarakstā.)")) return;
       const db = await openDb();
+      let keptScans = [];
       await new Promise((resolve, reject) => {
         const tx = db.transaction('scans', 'readwrite');
-        tx.objectStore('scans').clear();
+        const scans = tx.objectStore('scans');
+        const request = scans.getAll();
+        request.onsuccess = () => {
+          const unconfirmed = request.result.filter(scan => !scan.synced && scan.mode !== 'pricecheck');
+          const keptIds = new Set(unconfirmed.map(scan => scan.id));
+          request.result.filter(scan => !keptIds.has(scan.id)).forEach(scan => scans.delete(scan.id));
+          keptScans = unconfirmed;
+        };
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error || new Error('Vēstures dzēšana neizdevās.'));
         tx.onabort = () => reject(tx.error || new Error('Vēstures dzēšana tika pārtraukta.'));
       });
-      recentScansMemory = [];
+      recentScansMemory = getRecentScansForRoom(keptScans, getRoomId());
       renderRecentScans();
       updateSyncQueueBadge();
     }
@@ -2415,7 +2471,7 @@
     function updateQtyModalStockInfo(ean = activeScanData?.ean, mode = appMode) {
       const stockInfo = document.getElementById('qtyModalStockInfo');
       if (!stockInfo) return;
-      const catalogEan = activeScanData?.ean === ean ? activeScanData.catalogEan : ean;
+      const catalogEan = activeScanData && activeScanData.ean === ean ? activeScanData.catalogEan : ean;
       const item = catalogEan ? localCatalog.get(String(catalogEan)) : null;
       const text = getPhoneStockDisplayText(item, mode);
       stockInfo.innerText = text || '';
@@ -3073,6 +3129,7 @@
               const data = request.result;
               data.synced = true;
               delete data.pendingUpdate;
+              delete data.adminMissing;
               scans.put(data);
               markedSynced = true;
             };
@@ -3086,18 +3143,206 @@
       const memItem = recentScansMemory.find(x => x.id === targetId || x.id === scanId || x.id === opId);
       if (markedSynced && memItem) {
         memItem.synced = true;
+        delete memItem.adminMissing;
         renderRecentScans();
       }
       updateSyncQueueBadge();
     }
 
+    function deleteQueuedOperations(outboxStore, scanId, shouldDelete = () => true) {
+      // A failed request aborts the caller's transaction, which reports the error.
+      const request = outboxStore.getAll();
+      request.onsuccess = () => request.result
+        .filter(item => item.payload?.id === scanId && shouldDelete(item))
+        .forEach(item => outboxStore.delete(item.opId));
+    }
+
+    // Admin does not know the scan: stop resending and let the worker decide, never drop the count silently.
+    async function pauseMissingOperation(opId, scanId) {
+      if (!opId || !scanId) return;
+      const db = await openDb();
+      let pausedScan = null;
+      let droppedUpdate = null;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE, 'scans'], 'readwrite');
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        const scans = tx.objectStore('scans');
+        const request = outbox.getAll();
+        request.onsuccess = () => {
+          const operations = request.result.filter(item => item.payload?.id === scanId);
+          const operation = operations.find(item => item.opId === opId);
+          if (!operation || operation.type !== 'update' || operation.status === 'needs_decision') return;
+          // The original scan has not been delivered yet, so the update only has to wait for it.
+          if (operations.some(item => item.type === 'scan')) return;
+          const scanRequest = scans.get(scanId);
+          scanRequest.onsuccess = () => {
+            const data = scanRequest.result;
+            if (!data) {
+              outbox.delete(opId);
+              if (!operations.some(item => item.type === 'delete')) droppedUpdate = operation.payload;
+              return;
+            }
+            operation.status = 'needs_decision';
+            outbox.put(operation);
+            data.adminMissing = true;
+            scans.put(data);
+            pausedScan = data;
+          };
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Neizdevās apturēt labojuma sūtīšanu.'));
+        tx.onabort = () => reject(tx.error || new Error('Labojuma sūtīšanas apturēšana tika pārtraukta.'));
+      });
+
+      if (pausedScan) {
+        const memItem = recentScansMemory.find(scan => scan.id === scanId);
+        if (memItem) memItem.adminMissing = true;
+        else if (pausedScan.storeRoomId === getRoomId()) {
+          recentScansMemory.push(pausedScan);
+          recentScansMemory.sort((a, b) => b.timestamp - a.timestamp);
+        }
+        renderRecentScans();
+        playAudioTone('warning');
+        triggerHaptic('warning');
+        showScanToast('⚠️ Nav Admin sarakstā — pieskaries ierakstam', pausedScan.ean, pausedScan.price || '0.00', null, 3500);
+      } else if (droppedUpdate) {
+        // The phone no longer has the scan, so there is nothing to resend; tell the worker what was not applied.
+        playAudioTone('warning');
+        showScanToast(`⚠️ Vecs labojums nav pieņemts (${droppedUpdate.qty} gab./kg)`, droppedUpdate.ean, droppedUpdate.price || '0.00', null, 6000);
+      }
+      updateSyncQueueBadge();
+    }
+
+    async function removeScanFromPhone(scanId, isAllowed) {
+      const db = await openDb();
+      let removed = false;
+      let removedScan = null;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE, 'scans'], 'readwrite');
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        const scans = tx.objectStore('scans');
+        const request = outbox.getAll();
+        request.onsuccess = () => {
+          const operations = request.result.filter(item => item.payload?.id === scanId);
+          const scanRequest = scans.get(scanId);
+          scanRequest.onsuccess = () => {
+            if (!isAllowed(operations, scanRequest.result)) return;
+            removed = true;
+            removedScan = scanRequest.result || null;
+            operations.forEach(item => outbox.delete(item.opId));
+            scans.delete(scanId);
+          };
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Ierakstu neizdevās noņemt.'));
+        tx.onabort = () => reject(tx.error || new Error('Ieraksta noņemšana tika pārtraukta.'));
+      });
+      if (removed) {
+        recentScansMemory = recentScansMemory.filter(scan => scan.id !== scanId);
+        renderRecentScans();
+      }
+      updateSyncQueueBadge();
+      return removedScan;
+    }
+
+    async function removeScanDeletedByAdmin(opId, scanId) {
+      if (!opId || !scanId) return;
+      const removedScan = await removeScanFromPhone(scanId, operations => operations.some(item =>
+        item.opId === opId && (item.type === 'update' || item.payload?.resend === true)));
+      if (!removedScan) return;
+      if (currentEditScanId === scanId) closeEditModal();
+      if (currentMissingScanId === scanId) closeMissingScanModal();
+      playAudioTone('warning');
+      triggerHaptic('warning');
+      showScanToast('Dzēsts Admin panelī — noņemts arī šeit', removedScan.ean, removedScan.price || '0.00', null, 3500);
+    }
+
+    function openMissingScanModal(scan) {
+      currentMissingScanId = scan.id;
+      document.getElementById('missingScanName').textContent = scan.name || 'Nezināma prece';
+      const value = scan.mode === 'inventory'
+        ? `${scan.qty} ${Number.isInteger(scan.qty) ? 'gab.' : 'kg'}`
+        : `${scan.price || '0.00'} €`;
+      document.getElementById('missingScanDetails').textContent = `${scan.ean} • ${value}`;
+      document.getElementById('missingScanModal').classList.remove('hidden');
+    }
+
+    function closeMissingScanModal() {
+      document.getElementById('missingScanModal').classList.add('hidden');
+      currentMissingScanId = null;
+      resetActivityTimer();
+      startCameraWithSelectedLens();
+    }
+
+    async function removeMissingScan() {
+      const scanId = currentMissingScanId;
+      if (!scanId || !confirm('Noņemt šo ierakstu no telefona?')) return;
+      await removeScanFromPhone(scanId, (operations, scan) => scan?.adminMissing === true);
+      closeMissingScanModal();
+    }
+
+    async function resendMissingScan() {
+      const scanId = currentMissingScanId;
+      if (!scanId) return;
+      const db = await openDb();
+      let resent = null;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE, 'scans'], 'readwrite');
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        const scans = tx.objectStore('scans');
+        const request = scans.get(scanId);
+        request.onsuccess = () => {
+          const data = request.result;
+          if (!data?.adminMissing) return;
+          delete data.adminMissing;
+          delete data.pendingUpdate;
+          data.synced = false;
+          const operations = [makeOutboxItem('scan', { ...data, opId: undefined, replacedIds: undefined, resend: true })];
+          if (data.mode === 'inventory') {
+            // An older Admin that still has the scan ignores the repeated scan, so the quantity follows separately.
+            operations.push(makeOutboxItem('update', {
+              id: data.id, ean: data.ean, qty: data.qty,
+              mode: data.mode, storeRoomId: data.storeRoomId
+            }));
+            operations[1].createdAt = operations[0].createdAt + 1;
+          }
+          deleteQueuedOperations(outbox, scanId, item => !operations.some(operation => operation.opId === item.opId));
+          scans.put(data);
+          operations.forEach(operation => outbox.put(operation));
+          resent = data;
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Ierakstu neizdevās ielikt sūtīšanas rindā.'));
+        tx.onabort = () => reject(tx.error || new Error('Atkārtotā sūtīšana tika pārtraukta.'));
+      });
+      if (resent) {
+        const memIndex = recentScansMemory.findIndex(scan => scan.id === scanId);
+        if (memIndex !== -1) recentScansMemory[memIndex] = resent;
+      }
+      closeMissingScanModal();
+      renderRecentScans();
+      updateSyncQueueBadge();
+      flushOutbox();
+    }
+
     async function handleOperationAcknowledgement(payload) {
       if (payload.status === 'duplicate_label') {
         const rejectedScan = await rejectDuplicateLabelOperation(payload.opId || payload.scanId, payload.scanId);
-        const rejectedEan = rejectedScan?.ean || 'Prece';
+        if (!rejectedScan) return;
+        const rejectedEan = rejectedScan.ean || 'Prece';
         playAudioTone('warning');
         triggerHaptic('warning');
         showScanToast('⚠️ Prece jau ir cenu zīmēs', rejectedEan, rejectedScan?.price || '0.00', null, 3500);
+        return;
+      }
+
+      if (payload.status === 'missing') {
+        await pauseMissingOperation(payload.opId, payload.scanId);
+        return;
+      }
+
+      if (payload.status === 'deleted') {
+        await removeScanDeletedByAdmin(payload.opId, payload.scanId);
         return;
       }
 
@@ -3111,25 +3356,29 @@
     async function rejectDuplicateLabelOperation(opId, scanId) {
       if (!opId || !scanId) throw new Error('Cenu zīmes dublikāta apstiprinājumā trūkst operācijas vai skenējuma ID.');
       const db = await openDb();
-      let rejectedScan = recentScansMemory.find(scan => scan.id === scanId) || null;
+      let rejectedScan = null;
       await new Promise((resolve, reject) => {
         const tx = db.transaction([OUTBOX_STORE, 'scans'], 'readwrite');
         const outboxStore = tx.objectStore(OUTBOX_STORE);
         const scansStore = tx.objectStore('scans');
-        const scanRequest = scansStore.get(scanId);
-        scanRequest.onsuccess = () => {
-          if (scanRequest.result) rejectedScan = scanRequest.result;
+        const operationRequest = outboxStore.getAll();
+        operationRequest.onsuccess = () => {
+          const operations = operationRequest.result.filter(item => item.payload?.id === scanId);
+          const operation = operations.find(item => item.opId === opId);
+          if (operation?.type !== 'scan' || operation.payload.mode !== 'labels') return;
+          rejectedScan = operation.payload;
           scansStore.delete(scanId);
-          outboxStore.delete(opId);
+          operations.forEach(item => outboxStore.delete(item.opId));
         };
-        scanRequest.onerror = () => reject(scanRequest.error || new Error('Neizdevās atrast noraidīto skenējumu.'));
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error || new Error('Neizdevās noņemt noraidīto cenu zīmes dublikātu.'));
         tx.onabort = () => reject(tx.error || new Error('Noraidītā cenu zīmes dublikāta dzēšana tika atcelta.'));
       });
 
-      recentScansMemory = recentScansMemory.filter(scan => scan.id !== scanId);
-      renderRecentScans();
+      if (rejectedScan) {
+        recentScansMemory = recentScansMemory.filter(scan => scan.id !== scanId);
+        renderRecentScans();
+      }
       updateSyncQueueBadge();
       return rejectedScan;
     }
@@ -3142,6 +3391,7 @@
         const items = (await getOutbox()).sort((a, b) => a.createdAt - b.createdAt);
         for (const op of items) {
           if (softRefreshLocked || !mqttClient.connected || getRoomId() !== room) break;
+          if (op.status === 'needs_decision') continue;
           if ((op.roomId || op.payload?.storeRoomId || room) !== room) continue;
           const topic = op.type === 'scan' ? 'scan' : op.type === 'update' ? 'scan_update' : 'scan_delete';
           mqttClient.publish(`${EAN_ENV.channel}/${room}/${topic}`, JSON.stringify(op.payload));
@@ -3155,12 +3405,29 @@
 
     async function syncOfflineQueue() {
       const roomId = getRoomId();
-      const all = await getAllScansFromDb();
-      const existing = await getOutbox();
-      const ids = new Set(existing.filter(item => (item.roomId || item.payload?.storeRoomId) === roomId).map(x => x.payload?.id));
-      for (const item of all.filter(x => (x.storeRoomId || roomId) === roomId && !x.synced && x.mode !== 'pricecheck')) {
-        if (!ids.has(item.id)) await queueOperation(item.pendingUpdate ? 'update' : 'scan', item);
-      }
+      const db = await openDb();
+      // One transaction: a scan replaced or confirmed meanwhile must not be queued again from an old copy.
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(['scans', OUTBOX_STORE], 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Neizdevās saglabāt darbību rindā.'));
+        tx.onabort = () => reject(tx.error || new Error('Darbības saglabāšana rindā tika pārtraukta.'));
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        const scansRequest = tx.objectStore('scans').getAll();
+        const outboxRequest = outbox.getAll();
+        outboxRequest.onsuccess = () => {
+          const ids = new Set(outboxRequest.result.filter(item => (item.roomId || item.payload?.storeRoomId) === roomId).map(item => item.payload?.id));
+          scansRequest.result
+            .filter(scan => (scan.storeRoomId || roomId) === roomId && !scan.synced && scan.mode !== 'pricecheck' && !ids.has(scan.id))
+            .forEach((scan, index) => {
+              const payload = { ...scan, replacedIds: undefined };
+              if (scan.pendingUpdate && scan.mode !== 'repricing') delete payload.price;
+              const operation = makeOutboxItem(scan.pendingUpdate ? 'update' : 'scan', payload);
+              operation.createdAt += index;
+              outbox.put(operation);
+            });
+        };
+      });
       flushOutbox();
     }
 
@@ -4398,7 +4665,7 @@
         startingPrice = existingScan.price;
       }
 
-      activeScanData = { ean, name, basePrice, isUnknown, catalogEan };
+      activeScanData = { ean, name, basePrice, isUnknown, catalogEan, mode: appMode };
       currentScanPhotos = [];
       keypadQtyValue = "1";
       keypadPriceValue = startingPrice;
@@ -4456,18 +4723,18 @@
       if (step === 'qty') {
         label.innerText = "Daudzums:"; unit.innerText = "gab / kg"; display.value = keypadQtyValue;
         presetsBar.classList.remove('hidden'); backBtn.classList.add('hidden');
-        submitText.innerText = (isPricePromptEnabled && appMode === 'inventory') ? "Tālāk: Cena ➔" : "✓ Saglabāt";
+        submitText.innerText = (isPricePromptEnabled && activeScanData?.mode === 'inventory') ? "Tālāk: Cena ➔" : "✓ Saglabāt";
       } else {
         label.innerText = "Cena (€):"; unit.innerText = "€"; display.value = keypadPriceValue;
         presetsBar.classList.add('hidden');
-        if (appMode === 'inventory') backBtn.classList.remove('hidden');
+        if (activeScanData?.mode === 'inventory') backBtn.classList.remove('hidden');
         else backBtn.classList.add('hidden');
         submitText.innerText = "✓ Saglabāt cenu";
       }
     }
 
     function handleModalSubmitAction() {
-      if (currentModalStep === 'qty' && isPricePromptEnabled && appMode === 'inventory') {
+      if (currentModalStep === 'qty' && isPricePromptEnabled && activeScanData?.mode === 'inventory') {
         goToStep('price');
         return;
       }
@@ -4553,44 +4820,47 @@
     }
 
     async function confirmScan() {
-      if (!activeScanData) return;
-      const qty = (appMode === 'repricing' || appMode === 'labels') ? 1 : parseFloat(keypadQtyValue);
-      const priceVal = (appMode === 'labels') ? parseFloat(activeScanData.basePrice) : (parseFloat(keypadPriceValue) || 0.00);
+      if (!activeScanData || isSavingScan) return;
+      const scanData = activeScanData;
+      const mode = scanData.mode;
+      const qty = (mode === 'repricing' || mode === 'labels') ? 1 : parseFloat(keypadQtyValue);
+      const priceVal = (mode === 'labels') ? parseFloat(scanData.basePrice) : (parseFloat(keypadPriceValue) || 0.00);
       const formattedPrice = priceVal.toFixed(2);
 
       if (isNaN(qty) || qty <= 0) { alert("Ievadiet derīgu daudzumu!"); return; }
 
       const scanRecord = {
-        id: (appMode === 'repricing' ? 'rep_' : (appMode === 'labels' ? 'lbl_' : 'inv_')) + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        id: (mode === 'repricing' ? 'rep_' : (mode === 'labels' ? 'lbl_' : 'inv_')) + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
         deviceId: getDeviceId(),
         workerName: getWorkerName(),
         allowInventoryPriceEdit: isPricePromptEnabled,
-        ean: activeScanData.ean,
-        name: activeScanData.name,
-        basePrice: activeScanData.basePrice,
+        ean: scanData.ean,
+        name: scanData.name,
+        basePrice: scanData.basePrice,
         price: formattedPrice,
         qty: qty,
-        isUnknown: activeScanData.isUnknown,
+        isUnknown: scanData.isUnknown,
         photos: currentScanPhotos,
         photoBase64: currentScanPhotos[0] || null,
-        mode: appMode,
+        mode,
         timestamp: Date.now(),
         synced: false
       };
 
+      // A second tap during saving must not create a second scan.
+      isSavingScan = true;
       try {
         await saveScanToDb(scanRecord);
       } catch (error) {
         if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
         alert(`Skenējums nav saglabāts: ${error.message || 'Mēģini vēlreiz.'}`);
         return;
+      } finally {
+        isSavingScan = false;
       }
 
-      if (appMode === 'repricing') {
-        const existingRepriceIndex = recentScansMemory.findIndex(s => s.ean === activeScanData.ean && s.mode === 'repricing');
-        if (existingRepriceIndex !== -1) {
-          recentScansMemory.splice(existingRepriceIndex, 1);
-        }
+      if (mode === 'repricing') {
+        recentScansMemory = recentScansMemory.filter(scan => scan.ean !== scanData.ean || scan.mode !== 'repricing');
       }
 
       rememberRecentScan(scanRecord);
@@ -4633,8 +4903,10 @@
         row.onclick = () => openEditModal(it.id);
 
         const timeStr = new Date(it.timestamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
-        const statusDescription = it.synced ? 'Nosūtīts' : 'Gaida nosūtīšanu';
-        const syncStatus = it.synced
+        const statusDescription = it.adminMissing ? 'Nav Admin sarakstā, jāizvēlas darbība' : it.synced ? 'Nosūtīts' : 'Gaida nosūtīšanu';
+        const syncStatus = it.adminMissing
+          ? `<span class="shrink-0 whitespace-nowrap rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-300" title="${statusDescription}">Nav Admin</span>`
+          : it.synced
           ? `<span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500" role="img" aria-label="${statusDescription}" title="${statusDescription}"></span>`
           : `<span class="h-2 w-2 shrink-0 rounded-full bg-amber-400" role="img" aria-label="${statusDescription}" title="${statusDescription}"></span>`;
         const quantityText = `${it.qty} ${Number.isInteger(it.qty) ? 'gab.' : 'kg'}`;
@@ -4644,7 +4916,7 @@
 
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
-        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceText}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai labotu.`);
+        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceText}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai ${it.adminMissing ? 'izvēlētos' : 'labotu'}.`);
         row.innerHTML = `
           <div class="min-w-0 flex-1">
             <div class="flex min-w-0 items-center gap-1.5">
@@ -4770,6 +5042,10 @@
       const all = await getAllScansFromDb();
       const item = all.find(x => x.id === scanId);
       if (!item) return;
+      if (item.adminMissing) {
+        openMissingScanModal(item);
+        return;
+      }
 
       currentEditScanId = scanId;
       editQtyValue = String(item.qty || 1);
@@ -4867,11 +5143,27 @@
           data.isPriceModified = (data.basePrice !== formattedPrice);
           data.synced = false;
           data.pendingUpdate = true;
+          delete data.adminMissing;
           store.put(data);
-          tx.objectStore(OUTBOX_STORE).put(makeOutboxItem('update', {
-            id: data.id, ean: data.ean, qty: newQty, price: formattedPrice,
+          const outbox = tx.objectStore(OUTBOX_STORE);
+          const updateOperation = makeOutboxItem('update', {
+            id: data.id, ean: data.ean, qty: newQty,
+            // Only repricing edits a price here; otherwise the old value must not overwrite a newer Admin price.
+            price: data.mode === 'repricing' ? formattedPrice : undefined,
             mode: data.mode, storeRoomId: data.storeRoomId
-          }));
+          });
+          // Each update carries the full current value, so it replaces older unsent ones.
+          deleteQueuedOperations(outbox, editId, item => item.type === 'update' && item.opId !== updateOperation.opId);
+          // A scan still waiting for confirmation must not bring the old value back when it is retried.
+          const queued = outbox.getAll();
+          queued.onsuccess = () => queued.result
+            .filter(item => item.type === 'scan' && item.payload?.id === editId)
+            .forEach(item => {
+              item.payload.qty = newQty;
+              item.payload.price = formattedPrice;
+              outbox.put(item);
+            });
+          outbox.put(updateOperation);
           updated = data;
         };
         tx.oncomplete = resolve;
@@ -4880,7 +5172,10 @@
       });
       if (!updated) throw new Error('Skenējums vairs nav atrodams.');
       const memItem = recentScansMemory.find(x => x.id === editId);
-      if (memItem) Object.assign(memItem, updated);
+      if (memItem) {
+        delete memItem.adminMissing;
+        Object.assign(memItem, updated);
+      }
       closeEditModal();
       renderRecentScans();
       updateSyncQueueBadge();
@@ -4900,9 +5195,15 @@
           const doomed = request.result;
           if (!doomed) return;
           found = true;
-          tx.objectStore(OUTBOX_STORE).put(makeOutboxItem('delete', {
-            id: deleteId, ean: doomed.ean, mode: doomed.mode, storeRoomId: doomed.storeRoomId
+          const outbox = tx.objectStore(OUTBOX_STORE);
+          deleteQueuedOperations(outbox, deleteId, item => item.type === 'update');
+          const deletions = [...(doomed.replacedIds || []), deleteId].map(id => makeOutboxItem('delete', {
+            id, ean: doomed.ean, mode: doomed.mode, storeRoomId: doomed.storeRoomId
           }));
+          deletions.forEach((operation, index) => {
+            operation.createdAt += index;
+            outbox.put(operation);
+          });
           scans.delete(deleteId);
         };
         tx.oncomplete = resolve;
@@ -4971,7 +5272,7 @@
     function hasUnfinishedRefreshInput() {
       return Boolean(activeScanData || currentEditScanId || manualEanValue || pendingUnknownLabelEan ||
         isScanningStoreQr || isProcessingStoreQr || currentScanPhotos.length ||
-        ['settingsModal', 'workerLoginModal', 'storeSetupModal', 'qtyModal', 'editModal', 'manualEanModal', 'unknownLabelConfirmModal']
+        ['settingsModal', 'workerLoginModal', 'storeSetupModal', 'qtyModal', 'editModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal']
           .some(id => !document.getElementById(id).classList.contains('hidden')));
     }
 
@@ -5052,6 +5353,8 @@
     confirmScan = trackPersistence(confirmScan, { ignoreWhenLocked: true });
     saveCurrentEditScan = trackPersistence(saveCurrentEditScan, { ignoreWhenLocked: true, notify: true });
     deleteCurrentEditScan = trackPersistence(deleteCurrentEditScan, { ignoreWhenLocked: true, notify: true });
+    removeMissingScan = trackPersistence(removeMissingScan, { ignoreWhenLocked: true, notify: true });
+    resendMissingScan = trackPersistence(resendMissingScan, { ignoreWhenLocked: true, notify: true });
     clearLocalScansHistory = trackPersistence(clearLocalScansHistory, { ignoreWhenLocked: true, notify: true });
     clearCatalogData = trackPersistence(clearCatalogData, { ignoreWhenLocked: true });
     syncOfflineQueue = trackPersistence(syncOfflineQueue, { ignoreWhenLocked: true, notify: true });
@@ -5136,6 +5439,7 @@
         ['barcodeDisplayModal', closeBarcodeModal],
         ['manualEanModal', closeManualEanModal],
         ['unknownLabelConfirmModal', cancelUnknownLabelEanConfirmation],
+        ['missingScanModal', closeMissingScanModal],
         ['qtyModal', cancelScan],
         ['editModal', closeEditModal]
       ].find(([id]) => !document.getElementById(id).classList.contains('hidden'));
@@ -5149,8 +5453,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.55.15';
-    const APP_UPDATE_SUMMARY = 'V2.55.15 — Sagatavots drošākai atjauninājumu pārbaudei pirms izlaišanas.';
+    const APP_UPDATE_VERSION = '2.55.16';
+    const APP_UPDATE_SUMMARY = 'V2.55.16 — Labojumi vairs neiestrēgst, ja prece Admin panelī ir dzēsta.';
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
     const UPDATE_DISMISSED_KEY = `ean-skeneris-update-dismissed-${APP_UPDATE_VERSION}`;
