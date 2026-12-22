@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.55.16</title>
+  <title>EAN Skeneris Pro V2.56</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -223,9 +223,11 @@
         <button type="button" onclick="openDiagnosticModal()" class="flex h-10 min-w-0 flex-1 items-center rounded-xl text-left transition active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" title="Pārbaudīt savienojumu" aria-label="Savienojuma statuss un darbinieka iestatījumi">
           <span class="block min-w-0 flex-1 leading-tight">
             <span id="displayWorkerName" class="block min-w-0 truncate text-base leading-4 sm:leading-5 font-bold font-mono text-white">Darbinieks</span>
-            <span class="flex min-w-0 items-center gap-1">
+            <!-- The version wraps out of sight instead of squeezing the status on very narrow screens. -->
+            <span class="flex h-3 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden">
               <span id="mqttStatusDot" class="h-2 w-2 rounded-full bg-red-500 shrink-0 transition-colors"></span>
               <span id="mqttStatusText" class="whitespace-nowrap text-[9px] leading-3 font-mono text-red-300" role="status" aria-live="polite">Atvienots</span>
+              <span data-app-version class="whitespace-nowrap text-[9px] leading-3 font-mono text-slate-400"></span>
             </span>
           </span>
         </button>
@@ -770,6 +772,7 @@
       <button type="button" onclick="saveSettings()" class="w-full h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/30 text-white font-bold text-sm transition active:scale-[0.99] shadow-lg shadow-emerald-600/20">
         Saglabāt un aizvērt ✓
       </button>
+      <p class="text-center text-xs text-slate-400">Lietotnes versija <span data-app-version class="font-mono font-bold text-slate-200"></span></p>
     </div>
   </div>
 
@@ -5453,8 +5456,9 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.55.16';
-    const APP_UPDATE_SUMMARY = 'V2.55.16 — Labojumi vairs neiestrēgst, ja prece Admin panelī ir dzēsta.';
+    const APP_UPDATE_VERSION = '2.56';
+    const APP_UPDATE_SUMMARY = 'V2.56 — Labojumi vairs neiestrēgst, ja prece Admin panelī ir dzēsta.';
+    document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
     const UPDATE_DISMISSED_KEY = `ean-skeneris-update-dismissed-${APP_UPDATE_VERSION}`;
