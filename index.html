@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.57</title>
+  <title>EAN Skeneris Pro V2.58</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -62,8 +62,15 @@
 
   <style>
     .laser-viewport { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 1; }
+    /* Kustas tikai transform un opacity, tāpēc izkārtojumu nepārrēķina; kad līnija paslēpta, kustība apstājas. */
+    .laser-track { position: absolute; inset: 0; animation: scanLaserGPU 1.5s ease-in-out infinite alternate; }
+    .laser-track:has(> .hidden) { animation: none; }
+    @keyframes scanLaserGPU {
+      0% { transform: translateY(0); opacity: 0.7; }
+      100% { transform: translateY(calc(100% - 3px)); opacity: 1; }
+    }
     .scanner-laser-line {
-      position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 3px; background: #10b981;
+      position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #10b981;
       box-shadow: 0 0 16px 4px rgba(16, 185, 129, 0.95);
       transition: background-color 0.3s ease, box-shadow 0.3s ease;
     }
@@ -173,7 +180,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .scan-flash, .animate-pulse { animation: none !important; }
+      .laser-track { transform: translateY(calc(50% - 1px)); }
+      .laser-track, .scan-flash, .animate-pulse { animation: none !important; }
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
     #cameraBoxContainer.camera-disabled {
@@ -303,7 +311,7 @@
         <div id="reader" class="w-full h-full"></div>
         <div id="cameraReticle" class="absolute left-10 right-24 inset-y-5 border-2 border-emerald-500/40 rounded-2xl pointer-events-none flex flex-col justify-between p-2 transition-colors">
           <div class="relative flex-1 min-h-0 overflow-hidden rounded-lg flex flex-col justify-between">
-            <div class="laser-viewport" id="laserContainer"><div id="scanLaserLine" class="scanner-laser-line"></div></div>
+            <div class="laser-viewport" id="laserContainer"><div class="laser-track"><div id="scanLaserLine" class="scanner-laser-line"></div></div></div>
             <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-400"></span><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-400"></span></div>
             <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-400"></span><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-400"></span></div>
           </div>
@@ -5662,8 +5670,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.57';
-    const APP_UPDATE_SUMMARY = 'V2.57 — Lietotne taupa bateriju, izmanto tikai aizmugurējo kameru, un pārcenošanā telefons novibrē.';
+    const APP_UPDATE_VERSION = '2.58';
+    const APP_UPDATE_SUMMARY = 'V2.58 — Lietotne taupa bateriju, izmanto tikai aizmugurējo kameru, un pārcenošanā telefons novibrē.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
