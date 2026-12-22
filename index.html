@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.56</title>
+  <title>EAN Skeneris Pro V2.57</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -63,14 +63,9 @@
   <style>
     .laser-viewport { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 1; }
     .scanner-laser-line {
-      position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #10b981;
-      box-shadow: 0 0 16px 4px rgba(16, 185, 129, 0.95); will-change: top;
-      animation: scanLaserGPU 1.5s ease-in-out infinite alternate;
+      position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 3px; background: #10b981;
+      box-shadow: 0 0 16px 4px rgba(16, 185, 129, 0.95);
       transition: background-color 0.3s ease, box-shadow 0.3s ease;
-    }
-    @keyframes scanLaserGPU {
-      0% { top: 0; opacity: 0.7; }
-      100% { top: calc(100% - 3px); opacity: 1; }
     }
     #reader video { object-fit: cover !important; border-radius: 1.5rem; width: 100% !important; height: 100% !important; }
     #reader.html5-camera video { object-fit: fill !important; }
@@ -178,7 +173,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .scanner-laser-line, .scan-flash, .animate-pulse { animation: none !important; }
+      .scan-flash, .animate-pulse { animation: none !important; }
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
     #cameraBoxContainer.camera-disabled {
@@ -325,24 +320,24 @@
         </div>
       </div>
 
-      <div id="cameraSleepOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center text-center p-4 z-30">
+      <div id="cameraSleepOverlay" onclick="wakeCameraFromSleep()" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center text-center p-4 z-30">
         <span class="text-3xl mb-1 text-slate-400">💤</span>
         <p class="text-xs sm:text-sm font-bold text-white font-mono">Kamera iemigusi</p>
-        <button type="button" onclick="wakeCameraFromSleep()" class="mt-2.5 py-2.5 px-5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-2xl text-xs sm:text-sm transition shadow-lg active:scale-95">▶ Ieslēgt kameru</button>
+        <button type="button" class="mt-2.5 py-2.5 px-5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-2xl text-xs sm:text-sm transition shadow-lg active:scale-95">▶ Ieslēgt kameru</button>
       </div>
 
-      <div id="cameraPausedOverlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-xs flex flex-col items-center justify-center text-center p-3 z-20">
+      <div id="cameraPausedOverlay" class="hidden absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-center p-3 z-20">
         <span class="text-3xl text-emerald-400 mb-1">✓</span>
         <p class="text-sm font-bold text-emerald-400 font-mono">Kods fiksēts</p>
       </div>
 
-      <div id="cameraManualOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-3 z-40">
+      <div id="cameraManualOverlay" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-3 z-40">
         <span class="text-3xl text-slate-400 mb-1">📷</span>
         <p class="text-sm font-bold text-white font-mono">Kamera izslēgta</p>
         <p class="text-xs text-slate-400 mt-1">Ieslēdz kameru, lai turpinātu skenēt.</p>
       </div>
 
-      <div id="toastScanOverlay" role="status" aria-live="polite" class="hidden absolute inset-x-3 top-3 bg-emerald-600/95 text-white p-3 rounded-2xl shadow-2xl backdrop-blur-md flex items-center justify-between z-40 transition transform">
+      <div id="toastScanOverlay" role="status" aria-live="polite" class="hidden pointer-events-none absolute inset-x-3 top-3 bg-emerald-600/95 text-white p-3 rounded-2xl shadow-2xl flex items-center justify-between z-40 transition transform">
         <div class="truncate flex-1 pr-2">
           <p id="toastScanTitle" class="text-sm font-bold truncate">Prece</p>
           <p id="toastScanSub" class="text-xs font-mono text-emerald-100 mt-0.5">0000000000000 • 0.00 €</p>
@@ -857,6 +852,8 @@
     let isCameraRunning = false;
     let isCameraManuallyDisabled = localStorage.getItem('ean_camera_enabled') === 'false';
     let wakeLock = null;
+    let wakeLockTimer = null;
+    let isWakeLockPending = false;
 
     let currentScanPhotos = [];
     let isDeviceApproved = sessionStorage.getItem('ean_device_approved') === 'true';
@@ -890,7 +887,17 @@
 
     let idleTimer = null;
     let isCameraAsleep = false;
-    const IDLE_TIMEOUT_MS = 60000;
+    const IDLE_TIMEOUT_MS = 30000;
+    const IOS_CAMERA_GRANT_MS = 50000;
+    let cameraStoppedAt = 0;
+    const HIDDEN_DISCONNECT_MS = 60000;
+    const HIDDEN_SEND_LIMIT_MS = 10 * 60000;
+    const CATALOG_ACTIVE_MS = 20000;
+    const QUEUE_RECONCILE_MS = 60000;
+    let hiddenSince = 0;
+    let hiddenDisconnectTimer = null;
+    let lastCatalogChunkAt = 0;
+    let lastQueueReconcileAt = 0;
 
     const RECENT_SCAN_LIMIT = 50;
     let recentScansMemory = [];
@@ -1049,6 +1056,7 @@
 
     function closeBarcodeModal() {
       document.getElementById('barcodeDisplayModal').classList.add('hidden');
+      wakeCameraAfterDialog();
     }
 
     function updateModesVisibility() {
@@ -1202,11 +1210,13 @@
 
     function closeDiagnosticModal() {
       document.getElementById('diagnosticModal').classList.add('hidden');
+      wakeCameraAfterDialog();
     }
 
     function continueInGuestMode() {
       document.getElementById('pendingApprovalModal').classList.add('hidden');
       updateModesVisibility();
+      clearCameraSleep();
       if (!isCameraRunning) initCameraSystem();
     }
 
@@ -1458,6 +1468,8 @@
       clearInterval(authRetryInterval);
       setTimeout(() => { try { syncOfflineQueue(); } catch (e) {} }, 300);
 
+      // The camera may have fallen asleep behind the waiting dialog; a repeated approval must not wake an idle phone.
+      if (!document.getElementById('pendingApprovalModal').classList.contains('hidden')) clearCameraSleep();
       document.getElementById('pendingApprovalModal').classList.add('hidden');
       updateModesVisibility();
 
@@ -1492,10 +1504,23 @@
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState === 'hidden') {
         cancelRecovery();
+        clearTimeout(idleTimer);
+        hiddenSince = Date.now();
+        clearTimeout(hiddenDisconnectTimer);
+        hiddenDisconnectTimer = setTimeout(disconnectWhileHidden, HIDDEN_DISCONNECT_MS);
         await stopCameraSafely();
       } else if (document.visibilityState === 'visible') {
-        requestWakeLock();
-        requestRecovery('visible');
+        clearTimeout(hiddenDisconnectTimer);
+        // Unlocking the phone is a wake-up; the idle timer starts again together with the camera.
+        // iOS asks for the camera permission again when it starts without a tap after a minute off.
+        if (isIosDevice() && cameraStoppedAt && Date.now() - cameraStoppedAt > IOS_CAMERA_GRANT_MS &&
+            !isCameraManuallyDisabled && !activeScanData && !isAnyModalOpen()) showCameraSleep();
+        else clearCameraSleep();
+        updateWakeLock();
+        if (mqttClient && !mqttKey && !recoverySuspended && isRoomConfigured()) {
+          initMqtt();
+          p2pLastRecovery = Date.now();
+        } else requestRecovery('visible');
         setTimeout(() => {
           if (!isCameraRunning && !activeScanData && !isAnyModalOpen() && !isCameraAsleep) {
             startCameraWithSelectedLens();
@@ -1507,6 +1532,29 @@
     window.addEventListener('pageshow', () => requestRecovery('pageshow'));
     window.addEventListener('online', () => requestRecovery('online'));
 
+    // A locked phone must not keep the radio busy. Unsent work gets time to leave first; the rest waits in the outbox.
+    async function disconnectWhileHidden() {
+      const isHidden = () => document.visibilityState === 'hidden' && mqttClient && mqttKey && !softRefreshLocked;
+      if (!isHidden()) return;
+      let hasUnsent = false;
+      try {
+        const roomId = getRoomId();
+        hasUnsent = isDeviceApproved && (await getOutbox()).some(item =>
+          item.status !== 'needs_decision' && (item.roomId || item.payload?.storeRoomId || roomId) === roomId);
+      } catch (error) { console.error('Neizdevās pārbaudīt nosūtīšanas rindu:', error); }
+      if (!isHidden()) return;
+      if ((hasUnsent && Date.now() - hiddenSince < HIDDEN_SEND_LIMIT_MS) || Date.now() - lastCatalogChunkAt < CATALOG_ACTIVE_MS) {
+        clearTimeout(hiddenDisconnectTimer);
+        hiddenDisconnectTimer = setTimeout(disconnectWhileHidden, 30000);
+        return;
+      }
+      mqttClient.end();
+    }
+
+    document.addEventListener('pointerdown', resetActivityTimer, { passive: true });
+    // iOS grants the screen lock only shortly after a tap.
+    document.addEventListener('click', () => updateWakeLock(), { passive: true });
+
     function resetActivityTimer() {
       clearTimeout(idleTimer);
       if (isCameraAsleep) return;
@@ -1514,21 +1562,36 @@
     }
 
     async function enterCameraSleepMode() {
-      if (!isCameraRunning || activeScanData || isAnyModalOpen()) return;
-      isCameraAsleep = true;
+      // Every camera start sets a new timer, so a stopped camera needs nothing here.
+      if (!isCameraRunning) return;
+      showCameraSleep();
       await stopCameraSafely();
+    }
+
+    function showCameraSleep() {
+      isCameraAsleep = true;
       document.getElementById('cameraSleepOverlay').classList.remove('hidden');
     }
 
-    async function wakeCameraFromSleep() {
-      document.getElementById('cameraSleepOverlay').classList.add('hidden');
+    function clearCameraSleep() {
       isCameraAsleep = false;
+      document.getElementById('cameraSleepOverlay').classList.add('hidden');
+    }
+
+    // For dialogs that open over a running camera, which may have stopped meanwhile.
+    function wakeCameraAfterDialog() {
+      clearCameraSleep();
+      if (!isCameraRunning) void startCameraWithSelectedLens();
+    }
+
+    async function wakeCameraFromSleep() {
+      clearCameraSleep();
       resetActivityTimer();
       await startCameraWithSelectedLens();
     }
 
     function isAnyModalOpen() {
-      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
+      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
       return modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -1560,6 +1623,8 @@
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.21);
         }
+        // An open context keeps the audio hardware awake.
+        setTimeout(() => ctx.close().catch(() => {}), 600);
       } catch (e) {}
     }
 
@@ -2059,6 +2124,8 @@
     }
 
     async function receiveCatalogTransferChunk(payload) {
+      lastCatalogChunkAt = Date.now();
+      updateWakeLock();
       if (typeof payload.gz === 'string') {
         if (typeof DecompressionStream === 'undefined') throw new Error('Pārlūks neatbalsta saspiestu preču bāzi.');
         payload.items = await gunzipBase64ToJson(payload.gz);
@@ -2558,7 +2625,7 @@
       if (connected) {
         dot.className = unverifiedP2p
           ? "h-2 w-2 rounded-full bg-amber-500 shrink-0"
-          : "h-2 w-2 rounded-full bg-emerald-500 animate-pulse neon-pulse-emerald shrink-0";
+          : "h-2 w-2 rounded-full bg-emerald-500 neon-pulse-emerald shrink-0";
         if (label) {
           label.innerText = 'Savienots';
           label.className = `whitespace-nowrap text-[9px] leading-3 font-mono ${unverifiedP2p ? 'text-amber-300' : 'text-emerald-300'}`;
@@ -2754,7 +2821,7 @@
 
     function p2pStop() {
       p2pEpoch++;
-      clearInterval(p2pTimer); p2pTimer = null;
+      clearTimeout(p2pTimer); p2pTimer = null;
       for (const probe of p2pProbes.values()) probe.finish(null);
       p2pConns.forEach(c => { try { c.close(); } catch (e) {} });
       p2pConns.clear();
@@ -2818,33 +2885,46 @@
         const drop = () => { p2pConns.delete(conn); const probe = p2pProbes.get(conn); if (probe) probe.finish(false); if (alive()) onStatus(); };
         conn.on('close', drop); conn.on('error', drop);
       };
+      // Each attempt opens a radio-heavy WebRTC session: close the failed one and try less and less often.
+      let attempt = null, dialWait = 6000, buildWait = 10000;
       const dial = () => {
+        if (!alive()) return;
+        clearTimeout(p2pTimer);
         const peer = p2pPeer;
-        if (!alive() || !peer || peer.destroyed || !peer.open || p2pOpenCount() > 0) return;
-        try { attach(peer.connect(hostId, { reliable: true })); } catch (e) {}
+        let wait = 6000;
+        if (p2pOpenCount() > 0) dialWait = 6000;
+        else if (peer && !peer.destroyed && peer.open) {
+          if (attempt && !attempt.open) { try { attempt.close(); } catch (e) {} }
+          try { attempt = peer.connect(hostId, { reliable: true }); attach(attempt); } catch (e) {}
+          wait = dialWait;
+          dialWait = Math.min(60000, dialWait * 2);
+        }
+        p2pTimer = setTimeout(dial, wait);
       };
       const build = () => {
         if (!alive()) return;
         try {
-          const peer = role === 'host' ? new Peer(hostId, { debug: 0 }) : new Peer({ debug: 0 });
+          const peer = role === 'host' ? new Peer(hostId, { debug: 0 }) : new Peer({ debug: 0, pingInterval: 20000 });
           p2pPeer = peer;
           peer.on('connection', attach);
-          peer.on('open', () => { if (role === 'guest') dial(); });
+          peer.on('open', () => { buildWait = 10000; if (role === 'guest') dial(); });
           peer.on('disconnected', () => { if (alive() && p2pPeer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} } });
           peer.on('error', err => {
             const type = err && err.type;
             console.warn('P2P kļūda:', type);
             if (type === 'peer-unavailable') return;
             if (alive() && p2pPeer === peer) {
-              try { peer.destroy(); } catch (e) {}
+              // Cleared first: destroy() reports a disconnect, and the handler would reconnect this peer.
               p2pPeer = null;
-              setTimeout(build, 10000);
+              try { peer.destroy(); } catch (e) {}
+              setTimeout(build, buildWait);
+              buildWait = Math.min(60000, buildWait * 2);
             }
           });
         } catch (e) { console.warn('P2P starta kļūda:', e); }
       };
       build();
-      if (role === 'guest') p2pTimer = setInterval(dial, 6000);
+      if (role === 'guest') p2pTimer = setTimeout(dial, 6000);
     }
 
     function mqttOpenAll({ clientPrefix, topics, onMessage, onStatus, onSubscribed, p2pRole, p2pRoom }) {
@@ -2915,6 +2995,7 @@
     }
 
     function initMqtt() {
+      lastQueueReconcileAt = 0;
       const roomId = getRoomId();
       const deviceId = getDeviceId();
       if (typeof mqtt === 'undefined' && typeof Peer === 'undefined') { updateConnectionStatusUI(false); return; }
@@ -2948,12 +3029,17 @@
         onSubscribed: () => {
           heartbeat();
           clearInterval(pingInterval);
-          pingInterval = setInterval(heartbeat, 15000);
-          if (isDeviceApproved) syncOfflineQueue(); else sendAuthRequestMqtt();
+          pingInterval = setInterval(heartbeat, 25000);
+          queueSendTries.clear();
+          if (!isDeviceApproved) sendAuthRequestMqtt();
+          else if (Date.now() - lastQueueReconcileAt >= QUEUE_RECONCILE_MS) syncOfflineQueue();
+          else flushOutbox();
         },
         onMessage: async (topic, msg) => {
           try {
             const payload = JSON.parse(msg.toString());
+            // Any answer means Admin is there again: send everything that waits without the pause.
+            if (topic.endsWith(`/ack/${deviceId}`) || topic.endsWith(`/auth/${deviceId}`)) queueSendTries.clear();
             if (topic.endsWith('/auth_setting')) {
               if (topic === `${EAN_ENV.channel}/${getRoomId()}/auth_setting` &&
                   Object.prototype.hasOwnProperty.call(payload, 'stockDisplayModes')) {
@@ -3386,18 +3472,38 @@
       return rejectedScan;
     }
 
+    // While Admin is closed, resending everything (photos too) every 3.5 s only drains the battery.
+    const QUEUE_RETRY_MAX_MS = 30000;
+    const queueSendTries = new Map();
+
+    function isQueueRetryDue(op) {
+      const sent = queueSendTries.get(`${op.opId}:${op.createdAt}`);
+      const age = sent ? Date.now() - sent.at : -1;
+      return age < 0 || age >= Math.min(QUEUE_RETRY_MAX_MS, 3400 * 2 ** (sent.tries - 1));
+    }
+
+    function rememberQueueSend(op) {
+      const key = `${op.opId}:${op.createdAt}`;
+      queueSendTries.set(key, { at: Date.now(), tries: (queueSendTries.get(key)?.tries || 0) + 1 });
+    }
+
     async function flushOutbox() {
       if (isSyncingQueue || !isDeviceApproved || !mqttClient || !mqttClient.connected) return;
       isSyncingQueue = true;
       try {
         const room = getRoomId();
         const items = (await getOutbox()).sort((a, b) => a.createdAt - b.createdAt);
-        for (const op of items) {
+        const waiting = items.filter(op => op.status !== 'needs_decision' && (op.roomId || op.payload?.storeRoomId || room) === room);
+        // One item's operations always leave together and in order: a new scan must not overtake an older delete.
+        const due = waiting.filter(isQueueRetryDue);
+        const dueEans = new Set(due.map(op => op.payload?.ean));
+        const isAllDue = due.some(op => !op.payload?.ean);
+        for (const op of waiting) {
           if (softRefreshLocked || !mqttClient.connected || getRoomId() !== room) break;
-          if (op.status === 'needs_decision') continue;
-          if ((op.roomId || op.payload?.storeRoomId || room) !== room) continue;
+          if (!isAllDue && op.payload?.ean && !dueEans.has(op.payload.ean)) continue;
           const topic = op.type === 'scan' ? 'scan' : op.type === 'update' ? 'scan_update' : 'scan_delete';
           mqttClient.publish(`${EAN_ENV.channel}/${room}/${topic}`, JSON.stringify(op.payload));
+          rememberQueueSend(op);
           await new Promise(r => setTimeout(r, 180));
         }
       } finally {
@@ -3407,6 +3513,7 @@
     }
 
     async function syncOfflineQueue() {
+      lastQueueReconcileAt = Date.now();
       const roomId = getRoomId();
       const db = await openDb();
       // One transaction: a scan replaced or confirmed meanwhile must not be queued again from an old copy.
@@ -3458,36 +3565,59 @@
     async function initCameraSystem() {
       try {
         await stopCameraSafely();
-        const devices = await Html5Qrcode.getCameras();
-        if (devices && devices.length > 0) {
-          availableCameras = devices;
-          let preferredIndex = -1;
-          if (isIosDevice()) {
-            preferredIndex = devices.findIndex(device => {
-              const lbl = (device.label || '').toLowerCase();
-              const isExcluded = lbl.includes('ultra') || lbl.includes('0.5') || lbl.includes('telephoto') || lbl.includes('front') || lbl.includes('facetime') || lbl.includes('true-depth');
-              return !isExcluded && (lbl.includes('triple') || lbl.includes('dual wide') || lbl.includes('dual'));
-            });
-          }
-          if (preferredIndex === -1) {
-            preferredIndex = devices.findIndex(device => {
-              const lbl = (device.label || '').toLowerCase();
-              const isExcluded = lbl.includes('ultra') || lbl.includes('0.5') || lbl.includes('telephoto') || lbl.includes('front') || lbl.includes('facetime') || lbl.includes('true-depth');
-              const isBack = lbl.includes('back') || lbl.includes('rear') || lbl.includes('aizmugur') || lbl.includes('environment');
-              return isBack && !isExcluded;
-            });
-          }
-          currentCameraIndex = preferredIndex !== -1 ? preferredIndex : 0;
-          populateCameraDropdown();
-        }
         cameraController.detector = await createNativeBarcodeDetector();
+        await loadBackCameras();
         updateCameraControlUI();
         await startCameraWithSelectedLens();
       } catch (err) {
         lastCameraError = err;
+        if (askForCameraAgain(err)) return;
         console.warn('[Camera] Neizdevās inicializēt kameru sarakstu; izmantoju html5-qrcode fallback.', err);
         await startCameraFallback();
       }
+    }
+
+    function isFrontCamera(device) {
+      let facing = [];
+      try { facing = device.getCapabilities?.().facingMode || []; } catch (e) {}
+      if (facing.includes('environment')) return false;
+      return facing.includes('user') || /front|facetime|true-?depth|selfie|priek|фронт|передн|vorder|przedni/i.test(device.label || '');
+    }
+
+    // Only rear cameras are ever offered. An empty list means "let the browser pick the rear one".
+    async function loadBackCameras() {
+      let devices = await navigator.mediaDevices.enumerateDevices();
+      if (!devices.some(device => device.kind === 'videoinput' && device.label)) {
+        // Names and directions are available only after the camera permission.
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+        try { devices = await navigator.mediaDevices.enumerateDevices(); }
+        finally { stream.getTracks().forEach(track => track.stop()); }
+      }
+      availableCameras = devices
+        .filter(device => device.kind === 'videoinput' && device.deviceId && !isFrontCamera(device))
+        .map(device => ({ id: device.deviceId, label: device.label }));
+      currentCameraIndex = getPreferredCameraIndex(availableCameras);
+      populateCameraDropdown();
+    }
+
+    function getPreferredCameraIndex(devices) {
+      let preferredIndex = -1;
+      if (isIosDevice()) {
+        preferredIndex = devices.findIndex(device => {
+          const lbl = (device.label || '').toLowerCase();
+          const isExcluded = lbl.includes('ultra') || lbl.includes('0.5') || lbl.includes('telephoto') || lbl.includes('front') || lbl.includes('facetime') || lbl.includes('true-depth');
+          return !isExcluded && (lbl.includes('triple') || lbl.includes('dual wide') || lbl.includes('dual'));
+        });
+      }
+      if (preferredIndex === -1) {
+        preferredIndex = devices.findIndex(device => {
+          const lbl = (device.label || '').toLowerCase();
+          const isExcluded = lbl.includes('ultra') || lbl.includes('0.5') || lbl.includes('telephoto') || lbl.includes('front') || lbl.includes('facetime') || lbl.includes('true-depth');
+          const isBack = lbl.includes('back') || lbl.includes('rear') || lbl.includes('aizmugur') || lbl.includes('environment');
+          return isBack && !isExcluded;
+        });
+      }
+      return Math.max(0, preferredIndex);
     }
 
     async function createNativeBarcodeDetector() {
@@ -3516,7 +3646,7 @@
       if (!availableCameras.length) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.text = 'Kamera nav atrasta';
+        opt.text = 'Aizmugurējā kamera (automātiski)';
         opt.disabled = true;
         opt.selected = true;
         select.appendChild(opt);
@@ -3558,7 +3688,9 @@
     }
 
     async function stopCameraSafely() {
+      if (isCameraRunning) cameraStoppedAt = Date.now();
       isCameraRunning = false;
+      updateWakeLock();
       resetBarcodeFilter();
       cameraController.generation += 1;
       cameraController.paused = false;
@@ -3709,7 +3841,7 @@
     }
 
     async function startCameraWithSelectedLens() {
-      if (softRefreshLocked || isCameraManuallyDisabled || (!isScanningStoreQr && isAnyModalOpen()) || isCameraAsleep) return;
+      if (softRefreshLocked || isCameraManuallyDisabled || (!isScanningStoreQr && isAnyModalOpen()) || isCameraAsleep || document.visibilityState === 'hidden') return;
       await stopCameraSafely();
       if (softRefreshLocked) return;
 
@@ -3720,10 +3852,21 @@
         }
       } catch (err) {
         lastCameraError = err;
+        if (askForCameraAgain(err)) return;
         cameraController.detector = null;
         console.warn('[Camera] Native BarcodeDetector start neizdevās; pārslēdzos uz html5-qrcode.', err);
       }
       await startCameraFallback();
+    }
+
+    // A refused permission says nothing about the decoder: offer a tap to try again instead of switching it.
+    function askForCameraAgain(error) {
+      // html5-qrcode reports the reason only as text.
+      if (!/NotAllowedError/.test(`${error?.name} ${error}`)) return false;
+      console.warn('[Camera] Kameras atļauja nav dota.', error);
+      // Another start may have succeeded meanwhile; a running camera must never be marked asleep.
+      if (!isScanningStoreQr && !isCameraManuallyDisabled && !isCameraRunning) showCameraSleep();
+      return true;
     }
 
     function getSelectedCameraConfig() {
@@ -3735,10 +3878,24 @@
       const generation = ++cameraController.generation;
       const selectedCamera = availableCameras[currentCameraIndex];
       const videoConstraints = getHdVideoConstraints(selectedCamera?.id || null);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints });
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }); }
+      catch (error) {
+        // A newer start replaced this one; that is no reason to fall back to the slower decoder.
+        if (generation !== cameraController.generation) return;
+        throw error;
+      }
       if (softRefreshLocked || generation !== cameraController.generation) {
         stream.getTracks().forEach(track => track.stop());
         return;
+      }
+      // Some phones reveal the direction only once the camera is running.
+      if (selectedCamera && stream.getVideoTracks()[0]?.getSettings?.().facingMode === 'user') {
+        stream.getTracks().forEach(track => track.stop());
+        availableCameras = availableCameras.filter(camera => camera !== selectedCamera);
+        currentCameraIndex = getPreferredCameraIndex(availableCameras);
+        populateCameraDropdown();
+        return startNativeCamera();
       }
 
       const video = document.createElement('video');
@@ -3756,7 +3913,11 @@
       cameraController.video = video;
       cameraController.engine = 'native';
       cameraTrack = cameraController.track;
-      await video.play();
+      try { await video.play(); }
+      catch (error) {
+        if (generation !== cameraController.generation) return;
+        throw error;
+      }
       if (generation !== cameraController.generation) return;
 
       try {
@@ -3773,8 +3934,12 @@
       } catch (error) {
         console.info('[Camera] Neizdevās piemērot kameras fokusa vai tālummaiņas iestatījumus.', error);
       }
+      if (generation !== cameraController.generation) return;
 
       isCameraRunning = true;
+      clearCameraSleep();
+      resetActivityTimer();
+      updateWakeLock();
       updateCameraControlUI();
       document.getElementById('cameraPausedOverlay').classList.add('hidden');
       document.getElementById('cameraSleepOverlay').classList.add('hidden');
@@ -3814,9 +3979,15 @@
         if (cameraController.detectingGeneration === null && cameraController.engine === 'native' &&
             !cameraController.paused && isCameraRunning) {
           const currentGeneration = cameraController.generation;
-          cameraController.detectionTimer = setTimeout(() => runNativeDetectionLoop(currentGeneration), 45);
+          cameraController.detectionTimer = setTimeout(() => runNativeDetectionLoop(currentGeneration), getDetectionPause());
         }
       }
+    }
+
+    // About 8 reads per second find a code; a code waiting for its second read is checked at full speed.
+    function getDetectionPause() {
+      const isFresh = pendingBarcodeConfirmation && Date.now() - pendingBarcodeConfirmation.startedAt <= 400;
+      return isFresh || isScanningStoreQr ? 45 : 110;
     }
 
     function getBarcodeCropCanvas(video) {
@@ -3904,7 +4075,7 @@
     }
 
     async function startCameraFallback() {
-      if (softRefreshLocked || isCameraManuallyDisabled) return;
+      if (softRefreshLocked || isCameraManuallyDisabled || document.visibilityState === 'hidden') return;
       try {
         await stopCameraSafely();
         if (softRefreshLocked) return;
@@ -3925,26 +4096,36 @@
           disableFlip: true,
           qrbox: getHtml5QrScanBox
         };
+        let generation;
         try {
           setupFallbackPreviewSizing();
           const cameraConfig = getSelectedCameraConfig();
-          const generation = cameraController.generation;
+          const startGeneration = generation = cameraController.generation;
           await html5QrScanner.start(cameraConfig, scanConfig,
-            (text, result) => handleHtml5BarcodeDetected(generation, text, result), () => {});
+            (text, result) => handleHtml5BarcodeDetected(startGeneration, text, result), () => {});
         } catch (firstError) {
           lastCameraError = firstError;
+          if (askForCameraAgain(firstError)) { clearFallbackPreviewSizing(); return; }
           await stopCameraSafely();
           if (softRefreshLocked) return;
           setupFallbackPreviewSizing();
-          const generation = cameraController.generation;
+          const startGeneration = generation = cameraController.generation;
           await html5QrScanner.start({ facingMode: "environment" }, scanConfig,
-            (text, result) => handleHtml5BarcodeDetected(generation, text, result), () => {});
+            (text, result) => handleHtml5BarcodeDetected(startGeneration, text, result), () => {});
         }
         if (softRefreshLocked) {
           await stopCameraSafely();
           return;
         }
+        if (generation !== cameraController.generation) {
+          // Stopped while it was starting, for example by locking the phone: this picture would never read a code.
+          await stopCameraSafely();
+          return startCameraWithSelectedLens();
+        }
         isCameraRunning = true;
+        clearCameraSleep();
+        resetActivityTimer();
+        updateWakeLock();
         cameraController.engine = 'fallback';
         cameraController.paused = false;
         updateCameraControlUI();
@@ -3963,6 +4144,7 @@
       } catch (e) {
         lastCameraError = e;
         clearFallbackPreviewSizing();
+        if (askForCameraAgain(e)) return;
         console.error('[Camera] Neizdevās palaist html5-qrcode kameru.', e);
       }
     }
@@ -4107,8 +4289,7 @@
       lastCameraError = null;
       if (!availableCameras.length) {
         try {
-          const devices = await Html5Qrcode.getCameras();
-          if (devices && devices.length) availableCameras = devices;
+          await loadBackCameras();
         } catch (e) { lastCameraError = e; }
       }
       await startCameraWithSelectedLens();
@@ -4265,6 +4446,7 @@
         return;
       }
       const isCameraResult = options.source === 'camera';
+      if (isCameraResult && isAnyModalOpen()) return;
       const format = typeof options.format === 'string' ? options.format.toLowerCase() : '';
       const rawCode = String(decodedText || '');
       if (!rawCode) return;
@@ -4293,7 +4475,6 @@
       if (pendingUnknownLabelEan) return;
       const catalogEan = getCatalogEan(cleanEan, format, isCameraResult);
       const item = localCatalog.get(catalogEan);
-      resetActivityTimer();
       const now = Date.now();
       const isPriceCheck = !isDeviceApproved || appMode === 'pricecheck';
       if (!isPriceCheck) {
@@ -4313,6 +4494,8 @@
         if (allowAnyBarcodeOnce) resetBarcodeFilter();
       }
 
+      // Only a new scan counts as activity: a code left in view must not keep the camera on.
+      if (cleanEan !== lastScannedCode) resetActivityTimer();
       dismissScanToast();
       const name = item ? item.nosaukums : 'Nezināma prece';
       const basePriceEur = item && item.cena ? parseFloat(item.cena).toFixed(2) : '0.00';
@@ -4380,6 +4563,8 @@
 
       if (appMode === 'repricing') {
         isScanCooldown = true;
+        playAudioTone(item ? 'success' : 'warning');
+        triggerHaptic(item ? 'short' : 'warning');
         await openQtyModalVariantsB(cleanEan, name, basePriceEur, !item, 'price', catalogEan);
         return;
       }
@@ -4430,6 +4615,7 @@
     }
 
     async function restoreCameraAfterUnknownLabelConfirmation() {
+      clearCameraSleep();
       if (isCameraRunning) {
         await resumeCamera();
         return;
@@ -4965,6 +5151,7 @@
       input.value = '';
       modal.classList.remove('hidden');
       focusDialogInputLater(modal, input);
+      await stopCameraSafely();
     }
 
     function closeScanHistorySearch() {
@@ -5079,6 +5266,8 @@
       }
 
       document.getElementById('editModal').classList.remove('hidden');
+      // A start that was still pending above must not scan behind the dialog.
+      await stopCameraSafely();
     }
 
     function pressEditDigit(d) {
@@ -5221,8 +5410,25 @@
       flushOutbox();
     }
 
-    async function requestWakeLock() {
-      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+    // The screen stays on only while the camera scans or the catalog arrives; otherwise the phone may lock itself.
+    async function updateWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      const catalogRest = lastCatalogChunkAt + CATALOG_ACTIVE_MS - Date.now();
+      const wanted = document.visibilityState === 'visible' && (isCameraRunning || catalogRest > 0);
+      clearTimeout(wakeLockTimer);
+      if (wanted && !isCameraRunning) wakeLockTimer = setTimeout(updateWakeLock, catalogRest + 50);
+      if (isWakeLockPending) return;
+      if (wanted && (!wakeLock || wakeLock.released)) {
+        isWakeLockPending = true;
+        try { wakeLock = await navigator.wakeLock.request('screen'); }
+        catch (err) { return; }
+        finally { isWakeLockPending = false; }
+        updateWakeLock();
+      } else if (!wanted && wakeLock) {
+        const lock = wakeLock;
+        wakeLock = null;
+        try { await lock.release(); } catch (err) {}
+      }
     }
 
     function toggleSoundSetting(enabled) {
@@ -5456,8 +5662,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.56';
-    const APP_UPDATE_SUMMARY = 'V2.56 — Labojumi vairs neiestrēgst, ja prece Admin panelī ir dzēsta.';
+    const APP_UPDATE_VERSION = '2.57';
+    const APP_UPDATE_SUMMARY = 'V2.57 — Lietotne taupa bateriju, izmanto tikai aizmugurējo kameru, un pārcenošanā telefons novibrē.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
@@ -5606,7 +5812,7 @@
 
           checkForWaitingUpdate();
           checkForAppUpdate();
-          window.setInterval(checkForAppUpdate, 60_000);
+          window.setInterval(checkForAppUpdate, 10 * 60_000);
           document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
               checkForWaitingUpdate();
@@ -5627,7 +5833,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      requestWakeLock();
       loadPhoneStockDisplayModes();
       await loadCatalogFromDb();
 
@@ -5644,9 +5849,10 @@
       resetActivityTimer();
 
       setInterval(() => {
-        if (isDeviceApproved) {
-          syncOfflineQueue();
-        }
+        if (!isDeviceApproved || softRefreshLocked) return;
+        // The full check reads the whole history with photos; between those only the queue is read.
+        if (Date.now() - lastQueueReconcileAt >= QUEUE_RECONCILE_MS) syncOfflineQueue();
+        else flushOutbox();
       }, 3500);
     });
   </script>
