@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.59</title>
+  <title>EAN Skeneris Pro V2.60</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -374,13 +374,21 @@
     #settingsModal .text-sm > div:first-child > div { display: flex; align-items: center; gap: 1rem; min-height: 52px; margin: 0; padding-right: 1rem; }
     #settingsModal .text-sm > div:first-child > div + div { border-top: 1px solid var(--line); }
     html body #settingsModal label.block { flex: none; margin: 0; font-size: 1.0625rem; font-weight: 400; color: rgb(var(--ink)); }
+    html body #settingsModal #settingDeviceId:focus { box-shadow: none; color: rgb(var(--accent)); caret-color: rgb(var(--accent)); }
     html body #settingsModal .text-sm > div:first-child input { flex: 1; min-width: 0; padding: 0; text-align: right; font-size: 1.0625rem; color: rgb(var(--ink-soft)); }
-    html body #settingsModal select { appearance: none; -webkit-appearance: none; border: 0; border-radius: .75rem; padding: 0 1.5rem 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='none' stroke='%238a8a90' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 4-4 4 4M2 12l4 4 4-4'/%3E%3C/svg%3E") right center no-repeat; color: rgb(var(--accent)); font-size: 1.0625rem; text-overflow: ellipsis; }
-    html body #settingsModal select option { background: rgb(var(--cell)); color: rgb(var(--ink)); }
-    #settingTheme { text-align: right; text-align-last: right; }
-    #settingsModal .text-sm > div:nth-child(2) { padding: .75rem 1rem .25rem; }
+    .setting-label { flex: none; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink)); }
+    .setting-value { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: right; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink-soft)); }
+    .setting-pick { display: flex; align-items: center; gap: 1rem; min-height: 52px; }
+    #settingsModal .text-sm > div:nth-child(2) { padding: 0 1rem; }
+    #cameraSelectHint { margin: 0; padding-bottom: .75rem; }
+    html body [role="dialog"] .pick-btn { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: .375rem; min-width: 0; min-height: 44px; border-radius: .75rem; text-align: right; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--accent)); }
+    .pick-btn > span { min-width: 0; overflow-wrap: anywhere; }
+    .pick-btn > .ico { flex: none; width: 16px; height: 16px; color: rgb(var(--ink-mute)); }
+    .pick-btn:active { opacity: .6; }
+    html body [role="dialog"] .pick-btn:disabled { color: rgb(var(--ink-soft)); }
+    .pick-btn:disabled > .ico { display: none; }
     #settingsModal label.flex, #settingsModal label.flex + div { min-height: 60px; padding: .5rem 1rem; }
-    #settingsModal label.flex p:first-child, #settingsModal label[for="settingTheme"] { font-size: 1.0625rem; font-weight: 400; }
+    #settingsModal label.flex p:first-child { font-size: 1.0625rem; font-weight: 400; }
     html body #settingsModal label.flex:has(+ label.flex) { border-radius: 1.25rem 1.25rem 0 0; }
     html body #settingsModal label.flex + label.flex { margin-top: 0; border-radius: 0; }
     html body #settingsModal label.flex + div.flex { margin-top: 0; border-radius: 0 0 1.25rem 1.25rem; }
@@ -393,6 +401,27 @@
     .switch:checked { background: #248a3d; }
     html[data-theme="dark"] .switch:checked { background: #30a14e; }
     .switch:not(:checked) { background: #8e8e93; }
+
+    /* Izvēles saraksts un lietotnes jautājumi */
+    html body #selectSheet h3 { padding-left: .5rem; font-size: 1.25rem; line-height: 1.625rem; font-weight: 700; }
+    .pick-list { overflow: hidden; border-radius: 1.25rem; background: rgb(var(--cell)); }
+    html body [role="dialog"] .pick-list button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 52px; padding: .5rem 1rem; border-radius: 0; text-align: left; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink)); }
+    .pick-list button > span { min-width: 0; overflow-wrap: anywhere; }
+    .pick-list button + button { border-top: 1px solid var(--line); }
+    .pick-list button:active { background: var(--fill); }
+    .pick-list button > .ico { flex: none; width: 20px; height: 20px; color: rgb(var(--accent)); }
+    .pick-list button[aria-pressed="false"] > .ico { visibility: hidden; }
+    .pick-btn:focus-visible, .pick-list button:focus-visible, .app-dialog button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+    #appDialog { z-index: 110; padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, var(--visual-viewport-safe-bottom)); }
+    .app-dialog { width: 100%; max-width: 20rem; max-height: 100%; overflow-y: auto; padding: 1.5rem 1rem 1rem; border-radius: 1.75rem; background: rgb(var(--sheet)); text-align: center; }
+    .app-dialog h3 { padding: 0 .5rem; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; color: rgb(var(--ink)); overflow-wrap: anywhere; }
+    .app-dialog p { margin-top: .375rem; padding: 0 .5rem; font-size: .9375rem; line-height: 1.25rem; color: rgb(var(--ink-soft)); overflow-wrap: anywhere; }
+    .app-dialog-actions { display: flex; gap: .5rem; margin-top: 1.25rem; }
+    .app-dialog-actions button { flex: 1; min-height: 48px; border-radius: 999px; font-size: 1.0625rem; font-weight: 600; touch-action: manipulation; }
+    #appDialogCancel { background: var(--fill); color: rgb(var(--ink)); }
+    #appDialogOk { background: rgb(var(--save)); color: #fff; }
+    #appDialogOk.is-danger { background: #c80018; }
+    .app-dialog-actions button:active { opacity: .7; }
 
     /* Vienāda krāsu nozīme: zila darbībai, zaļa tikai statusam */
     html body #modalItemPrice, html body #catalogSearchResults .shrink-0 > span { padding: 0; border: 0; background: none; color: rgb(var(--ink)); }
@@ -454,6 +483,7 @@
     <symbol id="i-lens" viewBox="0 0 24 24"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3M6 2l3 3-3 3"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
     <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 10v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V10M2 7l2-4h16l2 4M2 7a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 2 2 0 0 0 2 0M10 21v-7h4v7"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.3 7l8.7 5 8.7-5M12 22V12"/></symbol>
@@ -679,7 +709,7 @@
         <p class="text-ink-mute">Atļaujas statuss: <strong id="diagAuthStatus" class="text-warn">Pārbauda...</strong></p>
       </div>
       <div class="space-y-2 pt-1">
-        <button type="button" id="diagRequestAccessBtn" onclick="sendAuthRequestMqtt(); alert('Pieprasījums nosūtīts datoram!'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-3 bg-save text-white font-semibold rounded-xl text-sm transition">
+        <button type="button" id="diagRequestAccessBtn" onclick="sendAuthRequestMqtt(); appAlert('Pieprasījums nosūtīts datoram'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-3 bg-save text-white font-semibold rounded-xl text-sm transition">
           <svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-shield"></use></svg> Pieprasīt atļauju no administratora
         </button>
         <button type="button" onclick="requestRecovery('manual'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-2.5 bg-raised text-ink-soft font-semibold rounded-xl text-sm transition">
@@ -744,7 +774,7 @@
         <p class="text-sm text-ink-mute mt-1">Ievadiet savu vārdu vai darbinieka ID numuru:</p>
       </div>
       <div>
-        <input type="text" id="loginWorkerInput" aria-label="Darbinieka vārds vai ID" placeholder="Vārds vai ID..." class="w-full h-14 px-4 text-center text-lg bg-field border border-line rounded-xl font-semibold text-ok focus:outline-none focus:ring-2 focus:ring-accent" onkeydown="if(event.key==='Enter') submitWorkerLogin()">
+        <input type="text" id="loginWorkerInput" aria-label="Darbinieka vārds vai ID" placeholder="Vārds vai ID..." class="w-full h-14 px-4 text-center text-lg bg-field border border-line rounded-xl font-semibold text-ok focus:outline-none focus:ring-2 focus:ring-accent" onkeydown="if(event.key==='Enter') { event.preventDefault(); submitWorkerLogin(); }">
       </div>
       <button type="button" onclick="submitWorkerLogin()" class="w-full h-14 bg-save text-white font-semibold rounded-xl text-base transition active:scale-95">
         Sākt darbu
@@ -996,13 +1026,16 @@
             <input type="text" id="settingDeviceId" class="w-full h-11 px-3.5 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
           </div>
           <div>
-            <label for="settingRoomId" class="block font-semibold text-ink-mute text-xs mb-1.5">Veikala nosaukums</label>
-            <input type="text" id="settingRoomId" class="w-full h-11 px-3.5 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
+            <p class="setting-label">Veikala nosaukums</p>
+            <p id="settingStoreName" class="setting-value"></p>
           </div>
         </div>
         <div class="p-3 rounded-xl bg-raised border border-line">
-          <label for="cameraSelectDropdown" class="block font-semibold text-ink-mute text-xs mb-1.5">Izvēlētā kamera</label>
-          <select id="cameraSelectDropdown" onchange="onCameraSelectedFromDropdown(this.value)" class="w-full h-11 px-3.5 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"></select>
+          <div class="setting-pick">
+            <p id="cameraPickLabel" class="setting-label">Izvēlētā kamera</p>
+            <button type="button" id="cameraPickBtn" class="pick-btn" onclick="openSelectSheet('cameraSelectDropdown')" aria-haspopup="dialog" aria-labelledby="cameraPickLabel cameraPickValue"><span id="cameraPickValue"></span><svg class="ico" aria-hidden="true"><use href="#i-updown"></use></svg></button>
+          </div>
+          <select id="cameraSelectDropdown" onchange="onCameraSelectedFromDropdown(this.value)" data-picker="cameraPick" hidden></select>
           <p id="cameraSelectHint" class="hidden mt-2 text-sm text-ink-soft" role="status" aria-live="polite"></p>
           <button type="button" id="cameraFindBtn" onclick="findCamerasFromSettings()" class="hidden mt-2 w-full min-h-11 px-3 bg-surface border border-line rounded-xl text-accent text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Meklēt kameras</button>
         </div>
@@ -1021,8 +1054,9 @@
           <input type="checkbox" id="settingSoundToggle" aria-label="Skaņas signāls" onchange="toggleSoundSetting(this.checked)" class="switch">
         </label>
         <div class="flex items-center justify-between gap-3 p-3 bg-raised border border-line rounded-xl">
-          <label for="settingTheme" class="font-semibold text-ink">Izskats</label>
-          <select id="settingTheme" onchange="setAppTheme(this.value)" class="h-11 min-w-0 px-3 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
+          <p id="themePickLabel" class="setting-label">Izskats</p>
+          <button type="button" id="themePickBtn" class="pick-btn" onclick="openSelectSheet('settingTheme')" aria-haspopup="dialog" aria-labelledby="themePickLabel themePickValue"><span id="themePickValue"></span><svg class="ico" aria-hidden="true"><use href="#i-updown"></use></svg></button>
+          <select id="settingTheme" onchange="setAppTheme(this.value)" data-picker="themePick" hidden>
             <option value="auto">Kā telefonam</option>
             <option value="light">Gaišs</option>
             <option value="dark">Tumšs</option>
@@ -1041,9 +1075,132 @@
     </div>
   </div>
 
+  <!-- MODĀLIS: Izvēles saraksts (sistēmas saraksta vietā) -->
+  <div id="selectSheet" role="dialog" aria-modal="true" aria-labelledby="selectSheetTitle" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line rounded-2xl p-4 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="selectSheetTitle" class="text-base font-semibold text-ink"></h3>
+        <button type="button" onclick="closeSelectSheet()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute text-base font-semibold transition" aria-label="Aizvērt izvēli"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div id="selectSheetOptions" class="pick-list"></div>
+    </div>
+  </div>
+
+  <!-- MODĀLIS: Lietotnes jautājumi un paziņojumi (pārlūka confirm/alert vietā) -->
+  <div id="appDialog" role="alertdialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage" class="hidden fixed inset-0 bg-scrim flex items-center justify-center">
+    <div class="app-dialog">
+      <h3 id="appDialogTitle"></h3>
+      <p id="appDialogMessage"></p>
+      <div class="app-dialog-actions">
+        <button type="button" id="appDialogCancel" onclick="closeAppDialog(false)">Atcelt</button>
+        <button type="button" id="appDialogOk" onclick="closeAppDialog(true)">Labi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     function appIcon(name, size = 'h-5 w-5') {
       return `<svg class="ico ${size}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+    }
+
+    // In-app replacement for the browser's confirm() and alert(). Unlike those it does not stop the page,
+    // so callers must await it before changing data and re-check anything that may have changed meanwhile.
+    const appDialogQueue = [];
+
+    function isAppDialogOpen() { return appDialogQueue.length > 0; }
+
+    function openAppDialog(request) {
+      const isNotice = !request.cancelLabel;
+      const same = isNotice && appDialogQueue.find(item => !item.cancelLabel && item.title === request.title && item.message === request.message);
+      if (same) return same.promise;
+      const item = { ...request };
+      item.promise = new Promise(resolve => { item.resolve = resolve; });
+      appDialogQueue.push(item);
+      if (appDialogQueue.length === 1) renderAppDialog();
+      return item.promise;
+    }
+
+    function renderAppDialog() {
+      const dialog = document.getElementById('appDialog');
+      const item = appDialogQueue[0];
+      if (item) {
+        const message = document.getElementById('appDialogMessage');
+        const cancel = document.getElementById('appDialogCancel');
+        const ok = document.getElementById('appDialogOk');
+        document.getElementById('appDialogTitle').textContent = item.title;
+        message.textContent = item.message || '';
+        message.classList.toggle('hidden', !item.message);
+        cancel.textContent = item.cancelLabel || '';
+        cancel.classList.toggle('hidden', !item.cancelLabel);
+        ok.textContent = item.okLabel || 'Labi';
+        ok.classList.toggle('is-danger', Boolean(item.danger));
+      }
+      const wasOpen = !dialog.classList.contains('hidden');
+      dialog.classList.toggle('hidden', !item);
+      if (item && wasOpen) document.getElementById(item.cancelLabel ? 'appDialogCancel' : 'appDialogOk').focus();
+    }
+
+    function closeAppDialog(accepted) {
+      const item = appDialogQueue.shift();
+      if (!item) return;
+      renderAppDialog();
+      item.resolve(accepted);
+    }
+
+    function appConfirm({ title, message = '', okLabel, danger = false }) {
+      return openAppDialog({ title, message, okLabel, danger, cancelLabel: 'Atcelt' });
+    }
+
+    function appAlert(title, message = '') {
+      return openAppDialog({ title, message });
+    }
+
+    // Asks first and only then starts the work, so an open question never counts as unfinished saving.
+    // getRequest returns null when there is nothing to do; stillValid guards against changes behind the question.
+    function askBefore(getRequest, work) {
+      return async function (...args) {
+        const request = softRefreshLocked ? null : getRequest();
+        if (!request || !await appConfirm(request)) return;
+        if (request.stillValid && !request.stillValid()) {
+          appAlert('Darbība nav veikta', 'Ieraksts tikmēr tika mainīts vai noņemts.');
+          return;
+        }
+        return work.apply(this, args);
+      };
+    }
+
+    function updatePickerLabel(select) {
+      const value = document.getElementById(`${select.dataset.picker}Value`);
+      value.textContent = select.selectedOptions[0]?.text || '';
+      document.getElementById(`${select.dataset.picker}Btn`).disabled = ![...select.options].some(option => !option.disabled);
+    }
+
+    function openSelectSheet(selectId) {
+      const select = document.getElementById(selectId);
+      document.getElementById('selectSheetTitle').textContent = document.getElementById(`${select.dataset.picker}Label`).textContent;
+      document.getElementById('selectSheetOptions').replaceChildren(...[...select.options].map(option => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(option.selected));
+        const text = document.createElement('span');
+        text.textContent = option.text;
+        button.append(text);
+        button.insertAdjacentHTML('beforeend', appIcon('check'));
+        button.onclick = () => {
+          const changed = select.value !== option.value;
+          closeSelectSheet();
+          if (!changed) return;
+          select.value = option.value;
+          updatePickerLabel(select);
+          select.dispatchEvent(new Event('change'));
+        };
+        return button;
+      }));
+      document.getElementById('selectSheet').classList.remove('hidden');
+    }
+
+    function closeSelectSheet() {
+      document.getElementById('selectSheet').classList.add('hidden');
     }
 
     const visualViewport = window.visualViewport;
@@ -1640,7 +1797,7 @@
     function submitWorkerLogin() {
       const input = document.getElementById('loginWorkerInput');
       const val = input.value.trim();
-      if (!val) { alert("Lūdzu, ievadiet savu vārdu vai ID!"); return; }
+      if (!val) { appAlert('Ievadiet savu vārdu vai ID'); return; }
 
       localStorage.setItem('ean_device_id', val);
       sessionStorage.setItem('ean_worker_session_active', 'true');
@@ -1927,7 +2084,7 @@
           error => {
             if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
             pendingPersistence.delete(task);
-            if (options.notify) alert(`Datu saglabāšana neizdevās: ${error.message || 'Mēģini vēlreiz.'}`);
+            if (options.notify) appAlert('Datu saglabāšana neizdevās', error.message || 'Mēģini vēlreiz.');
           }
         );
         return task;
@@ -1966,7 +2123,7 @@
       if (deferredOperationAcknowledgements.length) {
         drainDeferredAcknowledgements().catch(error => {
           console.error('Neizdevās saglabāt atlikto apstiprinājumu:', error);
-          alert(`Neizdevās saglabāt apstiprinājumu: ${error.message || 'Darbība paliek rindā.'}`);
+          appAlert('Neizdevās saglabāt apstiprinājumu', error.message || 'Darbība paliek rindā.');
         });
       }
     }
@@ -2044,7 +2201,7 @@
         };
         req.onblocked = () => {
           console.warn('IndexedDB atjauninājums gaida, līdz tiek aizvērti citi lietotnes logi.');
-          alert('Lietotnes datu atjauninājums gaida. Aizveriet citas EAN Skenera cilnes un mēģiniet vēlreiz.');
+          appAlert('Lietotnes datu atjauninājums gaida', 'Aizveriet citas EAN Skenera cilnes un mēģiniet vēlreiz.');
         };
         req.onerror = () => reject(req.error);
       });
@@ -2689,7 +2846,6 @@
     }
 
     async function clearLocalScansHistory() {
-      if (!confirm("Vai tiešām notīrīt skenēšanas sarakstu šajā tālrunī?\n\n(Datorā saglabātie dati netiks dzēsti. Ieraksti, kurus dators vēl nav apstiprinājis, paliks sarakstā.)")) return;
       const db = await openDb();
       let keptScans = [];
       await new Promise((resolve, reject) => {
@@ -3335,7 +3491,7 @@
               saveCurrentRoomApproval(false);
               sessionStorage.removeItem('ean_worker_session_active');
               updateModesVisibility();
-              alert('Administrators datorā ir pārtraucis sesiju!');
+              appAlert('Sesija pārtraukta', 'Administrators datorā ir pārtraucis sesiju.');
               return;
             }
             if (topic.includes(`/auth/${deviceId}`)) {
@@ -3417,7 +3573,7 @@
               if (item) {
                 if (softRefreshLocked) {
                   softRefreshFailure = softRefreshFailure || new Error('Pārlādes laikā saņemts cenas atjauninājums; mēģiniet vēlreiz.');
-                  alert(softRefreshFailure.message);
+                  appAlert('Pārlāde ir atcelta', softRefreshFailure.message);
                   cancelSoftRefreshPreparation();
                 }
                 await saveCatalogBatchToDb([{ ...item, cena: payload.price }]);
@@ -3635,7 +3791,7 @@
 
     async function removeMissingScan() {
       const scanId = currentMissingScanId;
-      if (!scanId || !confirm('Noņemt šo ierakstu no telefona?')) return;
+      if (!scanId) return;
       await removeScanFromPhone(scanId, (operations, scan) => scan?.adminMissing === true);
       closeMissingScanModal();
     }
@@ -3929,6 +4085,7 @@
         opt.disabled = true;
         opt.selected = true;
         select.appendChild(opt);
+        updatePickerLabel(select);
         updateCameraSwitchUI();
         return;
       }
@@ -3939,6 +4096,7 @@
         if (idx === currentCameraIndex) opt.selected = true;
         select.appendChild(opt);
       });
+      updatePickerLabel(select);
       updateCameraSwitchUI();
     }
 
@@ -3985,7 +4143,10 @@
       const chosen = availableCameras[currentCameraIndex];
       if (chosen) localStorage.setItem(CAMERA_CHOICE_KEY, JSON.stringify(chosen));
       const select = document.getElementById('cameraSelectDropdown');
-      if (select) select.value = String(currentCameraIndex);
+      if (select) {
+        select.value = String(currentCameraIndex);
+        updatePickerLabel(select);
+      }
       updateCameraSwitchUI();
       await stopCameraSafely();
       await startCameraWithSelectedLens();
@@ -4529,7 +4690,7 @@
     }
 
     async function toggleTorch() {
-      if (!isCameraRunning) { alert("Kamera nav ieslēgta!"); return; }
+      if (!isCameraRunning) { appAlert('Kamera nav ieslēgta'); return; }
       isTorchOn = !isTorchOn;
       try {
         if (cameraController.engine !== 'native') {
@@ -4551,7 +4712,7 @@
           }
         } catch (e2) {
           isTorchOn = !isTorchOn;
-          alert("Zibspuldze šajā ierīcē netiek atbalstīta.");
+          appAlert('Zibspuldze šajā ierīcē netiek atbalstīta');
         }
       }
     }
@@ -4738,11 +4899,12 @@
 
     async function onBarcodeDetected(decodedText, options = {}) {
       if (softRefreshLocked) return;
+      const isCameraResult = options.source === 'camera';
+      if (isCameraResult && isAppDialogOpen()) return;
       if (isScanningStoreQr) {
         await handleStoreQrCode(decodedText);
         return;
       }
-      const isCameraResult = options.source === 'camera';
       if (isCameraResult && isAnyModalOpen()) return;
       const format = typeof options.format === 'string' ? options.format.toLowerCase() : '';
       const rawCode = String(decodedText || '');
@@ -5140,7 +5302,7 @@
 
     function confirmManualEanSearch() {
       const code = manualEanValue.trim();
-      if (!code) { alert("Lūdzu, ievadiet svītrkodu!"); return; }
+      if (!code) { appAlert('Ievadiet svītrkodu'); return; }
       document.getElementById('manualEanModal').classList.add('hidden');
       lastPriceCheckCode = '';
       onBarcodeDetected(code);
@@ -5317,7 +5479,7 @@
       const priceVal = (mode === 'labels') ? parseFloat(scanData.basePrice) : (parseFloat(keypadPriceValue) || 0.00);
       const formattedPrice = priceVal.toFixed(2);
 
-      if (isNaN(qty) || qty <= 0) { alert("Ievadiet derīgu daudzumu!"); return; }
+      if (isNaN(qty) || qty <= 0) { appAlert('Ievadiet derīgu daudzumu'); return; }
 
       const scanRecord = {
         id: (mode === 'repricing' ? 'rep_' : (mode === 'labels' ? 'lbl_' : 'inv_')) + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
@@ -5343,7 +5505,7 @@
         await saveScanToDb(scanRecord);
       } catch (error) {
         if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
-        alert(`Skenējums nav saglabāts: ${error.message || 'Mēģini vēlreiz.'}`);
+        appAlert('Skenējums nav saglabāts', error.message || 'Mēģini vēlreiz.');
         return;
       } finally {
         isSavingScan = false;
@@ -5616,9 +5778,9 @@
 
       if (isRepriceMode || item.mode === 'labels') {
         newQty = 1;
-        if (isRepriceMode && (isNaN(newPrice) || newPrice < 0)) { alert("Lūdzu, ievadiet derīgu cenu!"); return; }
+        if (isRepriceMode && (isNaN(newPrice) || newPrice < 0)) { appAlert('Ievadiet derīgu cenu'); return; }
       } else {
-        if (isNaN(newQty) || newQty <= 0) { alert("Lūdzu, ievadiet derīgu daudzumu!"); return; }
+        if (isNaN(newQty) || newQty <= 0) { appAlert('Ievadiet derīgu daudzumu'); return; }
         newPrice = parseFloat(item.price) || 0.00;
       }
 
@@ -5678,7 +5840,7 @@
     }
 
     async function deleteCurrentEditScan() {
-      if (!currentEditScanId || !confirm("Dzēst šo ierakstu?")) return;
+      if (!currentEditScanId) return;
       const deleteId = currentEditScanId;
       const db = await openDb();
       let found = false;
@@ -5747,10 +5909,12 @@
     async function openSettingsModal() {
       await stopCameraSafely();
       document.getElementById('settingDeviceId').value = getWorkerName();
-      document.getElementById('settingRoomId').value = getStoreDisplayName();
+      document.getElementById('settingStoreName').textContent = getStoreDisplayName();
       document.getElementById('settingSoundToggle').checked = isSoundEnabled;
       document.getElementById('settingPricePromptToggle').checked = isPricePromptEnabled;
-      document.getElementById('settingTheme').value = getAppThemeChoice();
+      const themeSelect = document.getElementById('settingTheme');
+      themeSelect.value = getAppThemeChoice();
+      updatePickerLabel(themeSelect);
       populateCameraDropdown();
       updateCameraSettingsHint();
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -5766,9 +5930,7 @@
 
     function saveSettings() {
       const dev = document.getElementById('settingDeviceId').value.trim();
-      const room = document.getElementById('settingRoomId').value.trim();
       if (dev) localStorage.setItem('ean_device_id', dev);
-      if (room) { localStorage.setItem('ean_store_display_name', room); }
       updateDeviceHeaderUI();
       closeSettingsModal();
       initMqtt();
@@ -5776,11 +5938,11 @@
 
     function manualSync() {
       if (!isDeviceApproved) {
-        alert("Sinhronizācija nav atļauta viesa režīmā!");
+        appAlert('Sinhronizācija nav pieejama', 'Vispirms saņemiet atļauju no administratora datorā.');
         return;
       }
       syncOfflineQueue();
-      alert("Sinhronizācija palaista!");
+      appAlert('Sinhronizācija palaista');
     }
 
     function hasUnfinishedRefreshInput() {
@@ -5794,9 +5956,13 @@
       const button = document.getElementById('softRefreshBtn');
       if (button.disabled) return;
       const hadUnfinishedInput = hasUnfinishedRefreshInput();
-      if (hadUnfinishedInput &&
-          !confirm('Nepabeigtā ievade un fotoattēli tiks zaudēti. Vai pārlādēt lietotni?')) return;
-      if (!confirm('Pēc pārlādes ārējās bibliotēkas var nebūt pieejamas, īpaši bez interneta. Vai turpināt?')) return;
+      const offlineNote = 'Bez interneta daļa funkciju pēc pārlādes var nedarboties.';
+      if (!await appConfirm({
+        title: 'Pārlādēt lietotni?',
+        message: hadUnfinishedInput ? `Nepabeigtā ievade un fotoattēli tiks zaudēti. ${offlineNote}` : offlineNote,
+        okLabel: 'Pārlādēt',
+        danger: hadUnfinishedInput
+      })) return;
       button.disabled = true;
       button.setAttribute('aria-label', 'Sagatavo lietotnes pārlādi');
       let prepared = false;
@@ -5805,7 +5971,9 @@
         await prepareSoftRefresh();
         prepared = true;
         if (!hadUnfinishedInput && hasUnfinishedRefreshInput() &&
-            !confirm('Pārlāde atmetīs nepabeigto ievadi. Vai turpināt?')) return;
+            !await appConfirm({ title: 'Pārlādēt lietotni?', message: 'Pārlāde atmetīs nepabeigto ievadi.', okLabel: 'Pārlādēt', danger: true })) return;
+        // An incoming message may have cancelled the preparation behind the question; it has already shown why.
+        if (!softRefreshLocked || !softRefreshPrepared) return;
         recoverySuspended = true;
         cancelRecovery();
         await stopCameraSafely();
@@ -5815,7 +5983,7 @@
         reloadRequested = true;
       } catch (error) {
         console.error('Lietotnes pārlāde neizdevās:', error);
-        alert(`Lietotni neizdevās pārlādēt: ${error.message || 'Mēģini vēlreiz.'}`);
+        appAlert('Lietotni neizdevās pārlādēt', error.message || 'Mēģini vēlreiz.');
       } finally {
         if (!reloadRequested) {
           cancelSoftRefreshPreparation();
@@ -5834,7 +6002,6 @@
     }
 
     async function clearCatalogData() {
-      if (!confirm("Vai tiešām dzēst preču bāzi?")) return;
       const db = await openDb();
       const roomId = getRoomId();
       try {
@@ -5852,11 +6019,11 @@
         localStorage.removeItem(getCatalogSyncSummaryKey(roomId));
         updateCatalogStatsUI();
         renderRecentScans();
-        alert("Bāze notīrīta.");
+        appAlert('Preču bāze iztīrīta');
       } catch (error) {
         if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
         console.error('Neizdevās notīrīt preču bāzi:', error);
-        alert(`Preču bāzi neizdevās notīrīt: ${error.message}`);
+        appAlert('Preču bāzi neizdevās iztīrīt', error.message);
       } finally {
         db.close();
       }
@@ -5866,11 +6033,29 @@
     confirmUnknownLabelEan = trackPersistence(confirmUnknownLabelEan, { ignoreWhenLocked: true });
     confirmScan = trackPersistence(confirmScan, { ignoreWhenLocked: true });
     saveCurrentEditScan = trackPersistence(saveCurrentEditScan, { ignoreWhenLocked: true, notify: true });
-    deleteCurrentEditScan = trackPersistence(deleteCurrentEditScan, { ignoreWhenLocked: true, notify: true });
-    removeMissingScan = trackPersistence(removeMissingScan, { ignoreWhenLocked: true, notify: true });
+    deleteCurrentEditScan = askBefore(() => {
+      const scanId = currentEditScanId;
+      return scanId && {
+        title: 'Dzēst ierakstu?', message: 'Ieraksts tiks dzēsts tālrunī un datorā.', okLabel: 'Dzēst', danger: true,
+        stillValid: () => currentEditScanId === scanId
+      };
+    }, trackPersistence(deleteCurrentEditScan, { ignoreWhenLocked: true, notify: true }));
+    removeMissingScan = askBefore(() => {
+      const scanId = currentMissingScanId;
+      return scanId && {
+        title: 'Noņemt ierakstu?', message: 'Ieraksts tiks noņemts no šī tālruņa.', okLabel: 'Noņemt', danger: true,
+        stillValid: () => currentMissingScanId === scanId
+      };
+    }, trackPersistence(removeMissingScan, { ignoreWhenLocked: true, notify: true }));
     resendMissingScan = trackPersistence(resendMissingScan, { ignoreWhenLocked: true, notify: true });
-    clearLocalScansHistory = trackPersistence(clearLocalScansHistory, { ignoreWhenLocked: true, notify: true });
-    clearCatalogData = trackPersistence(clearCatalogData, { ignoreWhenLocked: true });
+    clearLocalScansHistory = askBefore(() => ({
+      title: 'Notīrīt sarakstu?',
+      message: 'Skenējumu saraksts tiks notīrīts šajā tālrunī. Datorā saglabātie dati netiks dzēsti, un ieraksti, kurus dators vēl nav apstiprinājis, paliks sarakstā.',
+      okLabel: 'Notīrīt', danger: true
+    }), trackPersistence(clearLocalScansHistory, { ignoreWhenLocked: true, notify: true }));
+    clearCatalogData = askBefore(() => ({
+      title: 'Iztīrīt preču bāzi?', message: 'Preču nosaukumi un cenas tiks dzēsti no šī tālruņa. Skenējumi paliks.', okLabel: 'Iztīrīt', danger: true
+    }), trackPersistence(clearCatalogData, { ignoreWhenLocked: true }));
     syncOfflineQueue = trackPersistence(syncOfflineQueue, { ignoreWhenLocked: true, notify: true });
     const persistDeferredOperationAcknowledgement = trackPersistence(handleOperationAcknowledgement, { allowWhenLocked: true });
     const trackOperationAcknowledgement = trackPersistence(handleOperationAcknowledgement);
@@ -5879,12 +6064,12 @@
         if (deferredOperationAcknowledgements.length >= MAX_DEFERRED_ACKS) {
           const error = new Error('Apstiprinājumu buferis ir pilns; darbība paliek rindā atkārtotai nosūtīšanai.');
           if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
-          alert(error.message);
+          appAlert('Apstiprinājumu neizdevās saglabāt', error.message);
           return Promise.reject(error);
         }
         deferredOperationAcknowledgements.push(payload);
         if (softRefreshLocked && deferredOperationAcknowledgements.length === MAX_DEFERRED_ACKS) {
-          alert('Pārāk daudz gaidošu apstiprinājumu; pārlāde ir atcelta.');
+          appAlert('Pārlāde ir atcelta', 'Pārāk daudz gaidošu apstiprinājumu. Mēģini vēlreiz.');
           cancelSoftRefreshPreparation();
         }
         if (!softRefreshLocked) {
@@ -5899,6 +6084,11 @@
 
     document.addEventListener('pointerdown', resetActivityTimer);
     const dialogReturnFocus = new WeakMap();
+    // Later dialogs in the document lie on top of earlier ones.
+    function getTopDialog() {
+      return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter(item => !item.classList.contains('hidden')).pop();
+    }
+
     function getDialogFocusableElements(dialog) {
       return [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
         .filter(item => item.getClientRects().length > 0);
@@ -5911,21 +6101,27 @@
         const isHidden = dialog.classList.contains('hidden');
         if (wasHidden && !isHidden) {
           dialogReturnFocus.set(dialog, document.activeElement);
-          getDialogFocusableElements(dialog)[0]?.focus({ preventScroll: true });
+          if (getTopDialog() === dialog) getDialogFocusableElements(dialog)[0]?.focus({ preventScroll: true });
         } else if (!wasHidden && isHidden) {
           const returnTarget = dialogReturnFocus.get(dialog);
+          const topDialog = getTopDialog();
+          if (topDialog && !topDialog.contains(returnTarget)) {
+            if (returnTarget && dialog.contains(dialogReturnFocus.get(topDialog))) dialogReturnFocus.set(topDialog, returnTarget);
+            if (!topDialog.contains(document.activeElement)) getDialogFocusableElements(topDialog)[0]?.focus({ preventScroll: true });
+            return;
+          }
           if (returnTarget instanceof HTMLElement && returnTarget.isConnected && returnTarget.getClientRects().length) {
             returnTarget.focus({ preventScroll: true });
           }
         }
       });
     });
-    document.querySelectorAll('[role="dialog"]').forEach(dialog => {
+    document.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach(dialog => {
       dialogFocusObserver.observe(dialog, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     });
 
     document.addEventListener('keydown', event => {
-      const dialog = [...document.querySelectorAll('[role="dialog"]')].find(item => !item.classList.contains('hidden'));
+      const dialog = getTopDialog();
       if (event.key === 'Tab' && dialog) {
         const focusable = getDialogFocusableElements(dialog);
         if (!focusable.length) {
@@ -5946,6 +6142,8 @@
       if (event.key !== 'Escape') return;
 
       const openDialog = [
+        ['appDialog', () => closeAppDialog(false)],
+        ['selectSheet', closeSelectSheet],
         ['diagnosticModal', closeDiagnosticModal],
         ['settingsModal', closeSettingsModal],
         ['catalogSearchModal', closeCatalogSearchModal],
@@ -5967,8 +6165,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.59';
-    const APP_UPDATE_SUMMARY = 'V2.59 — Jauns izskats: režīmi ekrāna apakšā, lielāki burti un taustiņi, gaišs un tumšs motīvs. Izvēlētā kamera tiek iegaumēta.';
+    const APP_UPDATE_VERSION = '2.60';
+    const APP_UPDATE_SUMMARY = 'V2.60 — Jautājumi, paziņojumi un kameras izvēle ir lietotnes stilā. Veikala nosaukumu iestatījumos vairs nevar mainīt.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
@@ -6018,7 +6216,8 @@
       const worker = pendingAppUpdate;
       const hadUnfinishedInput = hasUnfinishedRefreshInput();
       if (hadUnfinishedInput &&
-          !confirm('Nepabeigtā ievade un fotoattēli tiks zaudēti. Vai atjaunināt lietotni?')) return;
+          !await appConfirm({ title: 'Atjaunināt lietotni?', message: 'Nepabeigtā ievade un fotoattēli tiks zaudēti.', okLabel: 'Atjaunināt', danger: true })) return;
+      if (worker !== pendingAppUpdate || appUpdateRequested || appUpdatePreparing) return;
       appUpdatePreparing = true;
       const updateButton = document.getElementById('appUpdateNowBtn');
       if (updateButton) {
@@ -6032,9 +6231,10 @@
         appUpdateOwnsRefresh = true;
         await prepareSoftRefresh();
         if (!hadUnfinishedInput && hasUnfinishedRefreshInput() &&
-            !confirm('Atjauninājums atmetīs nepabeigto ievadi. Vai turpināt?')) {
+            !await appConfirm({ title: 'Atjaunināt lietotni?', message: 'Atjauninājums atmetīs nepabeigto ievadi.', okLabel: 'Atjaunināt', danger: true })) {
           throw new Error('Atjaunināšana atcelta nepabeigtas ievades dēļ.');
         }
+        if (!softRefreshLocked || !softRefreshPrepared) throw new Error('Pārlādes sagatavošana tika atcelta.');
         if (worker !== pendingAppUpdate || !navigator.serviceWorker.controller || worker.state !== 'installed') {
           throw new Error('Atjauninājums vairs nav pieejams. Mēģini vēlreiz.');
         }
@@ -6066,7 +6266,7 @@
       button.disabled = false;
       button.textContent = 'Atjaunināt tagad';
       console.error('Lietotnes atjaunināšana neizdevās:', error);
-      alert(`Lietotni neizdevās atjaunināt: ${error.message || 'Mēģini vēlreiz.'}`);
+      appAlert('Lietotni neizdevās atjaunināt', error.message || 'Mēģini vēlreiz.');
       if (document.visibilityState === 'visible' && !isCameraRunning && !activeScanData && !isAnyModalOpen() && !isCameraAsleep) {
         void startCameraWithSelectedLens();
       }
