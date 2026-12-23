@@ -35,6 +35,19 @@
         document.body.appendChild(badge);
       });
     }
+    // Warns only. The Android app (https://localhost, no port) and all other domains stay silent.
+    const isUnknownLocalPort = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+      location.port !== '' && !EAN_ENV.isTest;
+    if (isUnknownLocalPort) {
+      document.addEventListener('DOMContentLoaded', () => {
+        const banner = document.createElement('div');
+        banner.id = 'unknownPortBanner';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML = '<span>NEATPAZĪTS PORTS — VEIKALU KANĀLS</span><button type="button" aria-label="Aizvērt brīdinājumu">×</button>';
+        banner.querySelector('button').addEventListener('click', () => banner.remove());
+        document.getElementById('appHeader').after(banner);
+      });
+    }
   </script>
 
   <script>
@@ -169,6 +182,8 @@
     }
     #reader video { object-fit: cover !important; border-radius: 1rem; width: 100% !important; height: 100% !important; }
     #reader.html5-camera video { object-fit: fill !important; }
+    /* html5-qrcode zīmē savu balto rāmi; darbinieks redz tikai lietotnes rāmi. */
+    #qr-shaded-region { display: none !important; }
     #cameraPreview { position: absolute; inset: 0; }
     #cameraBoxContainer { height: max(9rem, calc(min(75vw - 1.125rem, 33vh) - 3.25rem)); aspect-ratio: auto; }
     #cameraBoxContainer.store-qr-mode { height: auto; aspect-ratio: 4 / 3; }
@@ -311,6 +326,11 @@
     html body #changeStoreBtn { min-height: 56px; padding: .375rem 1rem; border: 0; border-radius: 1.375rem; background: rgb(var(--surface)); }
     html body #currentRoomText { font-size: 1.0625rem; line-height: 1.375rem; }
     html body #catalogStatsText { font-size: .8125rem; }
+    /* In the page flow, so it takes its own row instead of covering the camera or buttons. */
+    #unknownPortBanner { display: flex; flex: none; align-items: center; min-width: 0; margin: 0 16px .375rem; padding-left: 1rem; border-radius: 1.375rem; background: rgb(var(--warn)); color: rgb(var(--canvas)); font-size: .75rem; font-weight: 700; line-height: 1rem; }
+    #unknownPortBanner > span { flex: 1; min-width: 0; }
+    #unknownPortBanner > button { flex: none; width: 44px; height: 44px; font-size: 1.375rem; line-height: 1; }
+    @media (max-height: 450px) { #unknownPortBanner ~ main #cameraBoxContainer { min-height: min(8.5rem, 100%); } }
     html body #installBanner { margin: 0 16px .375rem; border: 0; border-radius: 1.375rem; }
     html body #installBanner button { border-radius: 999px; }
     html body #cameraSleepOverlay button { border-radius: 999px; }
@@ -597,8 +617,9 @@
       </div>
 
       <div id="cameraSleepOverlay" onclick="wakeCameraFromSleep()" class="hidden absolute inset-0 bg-surface flex flex-col items-center justify-center text-center p-4 z-30">
-        <svg class="ico h-7 w-7 mb-1.5 text-ink-mute" aria-hidden="true"><use href="#i-moon"></use></svg>
-        <p class="text-sm font-semibold text-ink">Kamera iemigusi</p>
+        <svg id="cameraSleepIcon" class="ico h-7 w-7 mb-1.5 text-ink-mute" aria-hidden="true"><use href="#i-moon"></use></svg>
+        <p id="cameraSleepTitle" class="text-sm font-semibold text-ink">Kamera iemigusi</p>
+        <p id="cameraSleepHint" class="hidden text-xs text-ink-soft mt-0.5"></p>
         <button type="button" class="mt-2.5 inline-flex min-h-11 items-center gap-2 px-5 bg-save text-white font-semibold rounded-xl text-sm transition active:scale-95"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg> Ieslēgt kameru</button>
       </div>
 
@@ -1253,6 +1274,11 @@
     }
 
     let html5QrScanner = null;
+    let fallbackHost = null;
+    let cameraQueue = Promise.resolve();
+    let detectorCheck = null;
+    let detectorFailures = 0;
+    let isDetectorProven = false;
     let mqttClient = null;
     const MQTT_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
     let isTorchOn = false;
@@ -1325,6 +1351,9 @@
     let isCameraAsleep = false;
     const IDLE_TIMEOUT_MS = 30000;
     const IOS_CAMERA_GRANT_MS = 50000;
+    const CAMERA_RETRY_MS = 600;
+    const CAMERA_TURN_LIMIT_MS = 4000;
+    const DETECTOR_FAILURE_LIMIT = 5;
     let cameraStoppedAt = 0;
     const HIDDEN_DISCONNECT_MS = 60000;
     const HIDDEN_SEND_LIMIT_MS = 10 * 60000;
@@ -1997,8 +2026,12 @@
       await stopCameraSafely();
     }
 
-    function showCameraSleep() {
+    function showCameraSleep(problem = '') {
       isCameraAsleep = true;
+      document.getElementById('cameraSleepIcon').classList.toggle('hidden', !!problem);
+      document.getElementById('cameraSleepTitle').textContent = problem ? 'Kamera neieslēdzās' : 'Kamera iemigusi';
+      document.getElementById('cameraSleepHint').textContent = problem;
+      document.getElementById('cameraSleepHint').classList.toggle('hidden', !problem);
       document.getElementById('cameraSleepOverlay').classList.remove('hidden');
     }
 
@@ -3993,18 +4026,40 @@
     }
 
     async function initCameraSystem() {
+      const stopped = stopCameraSafely();
+      const generation = cameraController.generation;
+      await stopped;
       try {
-        await stopCameraSafely();
-        cameraController.detector = await createNativeBarcodeDetector();
-        await loadBackCameras();
-        updateCameraControlUI();
-        await startCameraWithSelectedLens();
+        await runCameraExclusive(async () => {
+          await ensureBarcodeDetector(true);
+          await loadBackCameras();
+        });
       } catch (err) {
+        // A late refusal must not put a newer start to sleep.
+        if (generation !== cameraController.generation) return;
         lastCameraError = err;
         if (askForCameraAgain(err)) return;
-        console.warn('[Camera] Neizdevās inicializēt kameru sarakstu; izmantoju html5-qrcode fallback.', err);
-        await startCameraFallback();
+        console.warn('[Camera] Neizdevās inicializēt kameru sarakstu; mēģinu vēlreiz, palaižot kameru.', err);
       }
+      updateCameraControlUI();
+      if (generation !== cameraController.generation) return;
+      await startCameraWithSelectedLens();
+    }
+
+    // Only one start or camera search touches the hardware at a time: two at once end in NotReadableError.
+    // A request the browser never answers (an open permission question) must not block the next one forever.
+    function runCameraExclusive(work) {
+      const limit = new Promise(resolve => setTimeout(resolve, CAMERA_TURN_LIMIT_MS));
+      const turn = Promise.race([cameraQueue, limit]).then(work);
+      cameraQueue = turn.catch(() => {});
+      return turn;
+    }
+
+    // A start that comes before the decoder is chosen waits for the choice; without one it can be looked for again.
+    function ensureBarcodeDetector(isRecheck = false) {
+      if (isRecheck && !cameraController.detector) detectorCheck = null;
+      detectorCheck ??= createNativeBarcodeDetector().then(detector => { cameraController.detector = detector; });
+      return detectorCheck;
     }
 
     function isFrontCamera(device) {
@@ -4073,6 +4128,7 @@
         }
         return new window.BarcodeDetector({ formats: NATIVE_BARCODE_FORMATS });
       } catch (error) {
+        detectorCheck = null;
         console.warn('[Camera] Neizdevās sagatavot Native BarcodeDetector; izmantoju html5-qrcode fallback.', error);
         return null;
       }
@@ -4126,7 +4182,7 @@
       button.disabled = true;
       updateCameraSettingsHint('Meklē kameras…');
       try {
-        await loadBackCameras();
+        await runCameraExclusive(loadBackCameras);
         updateCameraSettingsHint(availableCameras.length ? '' : 'Aizmugurējā kamera nav atrasta.');
       } catch (error) {
         console.warn('[Camera] Neizdevās atrast kameras no iestatījumiem.', error);
@@ -4156,13 +4212,22 @@
       await startCameraWithSelectedLens();
     }
 
+    // Everything visible happens before the first await, so a late stop can never undo a newer start.
     async function stopCameraSafely() {
       if (isCameraRunning) cameraStoppedAt = Date.now();
       isCameraRunning = false;
       updateWakeLock();
       resetBarcodeFilter();
+      // Every start remembers this number; a camera that answers after it changed is closed at once.
       cameraController.generation += 1;
       cameraController.paused = false;
+      if (isTorchOn) { isTorchOn = false; updateTorchUI(false); }
+      const released = releaseCamera();
+      updateBarcodeFilterUI();
+      await released;
+    }
+
+    function releaseCamera() {
       clearTimeout(cameraController.detectionTimer);
       cameraController.detectionTimer = null;
       if (cameraController.video) {
@@ -4177,14 +4242,22 @@
       cameraController.track = null;
       cameraController.video = null;
       cameraController.engine = 'none';
-      if (isTorchOn) { isTorchOn = false; updateTorchUI(false); }
-      if (html5QrScanner) {
-        try { if (html5QrScanner.isScanning) await html5QrScanner.stop(); } catch (e) {}
-      }
-      clearFallbackPreviewSizing();
       cameraTrack = null;
+      clearFallbackPreviewSizing();
       document.getElementById('scanLaserLine')?.classList.add('hidden');
-      updateBarcodeFilterUI();
+      const host = fallbackHost;
+      fallbackHost = null;
+      return closeFallbackScanner(html5QrScanner, host);
+    }
+
+    // html5-qrcode sets isScanning only when the picture appears, and its stop() fails before that.
+    // So the tracks are stopped here, and its elements go away together with their own container.
+    async function closeFallbackScanner(scanner, host) {
+      if (!host) return;
+      host.querySelector('video')?.srcObject?.getTracks().forEach(track => track.stop());
+      try { await scanner.stop(); } catch (e) {}
+      try { scanner.clear(); } catch (e) {}
+      host.remove();
     }
 
     function updateBarcodeFilterUI() {
@@ -4304,23 +4377,62 @@
       return { ...base, facingMode: 'environment' };
     }
 
-    async function startCameraWithSelectedLens() {
-      if (softRefreshLocked || isCameraManuallyDisabled || (!isScanningStoreQr && isAnyModalOpen()) || isCameraAsleep || document.visibilityState === 'hidden') return;
-      await stopCameraSafely();
-      if (softRefreshLocked) return;
+    function canStartCamera() {
+      return !softRefreshLocked && !isCameraManuallyDisabled && (isScanningStoreQr || !isAnyModalOpen()) &&
+        !isCameraAsleep && document.visibilityState !== 'hidden';
+    }
 
-      try {
-        if (cameraController.detector) {
-          await startNativeCamera();
+    async function startCameraWithSelectedLens() {
+      if (!canStartCamera()) return;
+      const stopped = stopCameraSafely();
+      const generation = cameraController.generation;
+      await stopped;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          await runCameraExclusive(async () => {
+            if (generation === cameraController.generation && canStartCamera()) await openCamera(generation, attempt);
+          });
           return;
+        } catch (error) {
+          // A newer start or stop replaced this one.
+          if (generation !== cameraController.generation) return;
+          lastCameraError = error;
+          await releaseCamera();
+          if (generation !== cameraController.generation || askForCameraAgain(error)) return;
+          if (attempt === 2) { showCameraError(error); return; }
+          console.warn('[Camera] Kamera neieslēdzās; mēģinu vēlreiz.', error);
+          // The chosen camera is gone: read the list again instead of taking any lens.
+          if (/OverconstrainedError|NotFoundError/.test(`${error?.name} ${error}`)) availableCameras = [];
+          // The phone needs a moment to release the previous picture.
+          await new Promise(resolve => setTimeout(resolve, CAMERA_RETRY_MS));
         }
-      } catch (err) {
-        lastCameraError = err;
-        if (askForCameraAgain(err)) return;
-        cameraController.detector = null;
-        console.warn('[Camera] Native BarcodeDetector start neizdevās; pārslēdzos uz html5-qrcode.', err);
       }
-      await startCameraFallback();
+    }
+
+    // A camera error never changes the decoder: html5-qrcode is only for browsers without a usable BarcodeDetector.
+    async function openCamera(generation, attempt) {
+      await ensureBarcodeDetector();
+      if (!availableCameras.length) {
+        try { await loadBackCameras(); }
+        catch (error) {
+          if (attempt === 1 || /NotAllowedError/.test(error?.name)) throw error;
+          console.warn('[Camera] Kameru saraksts nav pieejams; aizmugurējo kameru izvēlas pārlūks.', error);
+        }
+      }
+      if (generation !== cameraController.generation) return;
+      if (cameraController.detector) await startNativeCamera(generation);
+      else await startCameraFallback(generation);
+    }
+
+    function showCameraError(error) {
+      console.error('[Camera] Kameru neizdevās palaist.', error);
+      if (isScanningStoreQr || isCameraManuallyDisabled) return;
+      const reason = `${error?.name} ${error}`;
+      showCameraSleep(/NotReadableError|AbortError/.test(reason)
+        ? 'Iespējams, to lieto cita lietotne. Aizver to un mēģini vēlreiz.'
+        : /NotFoundError|OverconstrainedError/.test(reason)
+          ? 'Aizmugurējā kamera nav atrasta. Mēģini vēlreiz.'
+          : 'Mēģini vēlreiz. Ja nepalīdz, pārlādē lietotni.');
     }
 
     // A refused permission says nothing about the decoder: offer a tap to try again instead of switching it.
@@ -4338,17 +4450,10 @@
       return selectedCamera?.id ? selectedCamera.id : { facingMode: 'environment' };
     }
 
-    async function startNativeCamera() {
-      const generation = ++cameraController.generation;
+    async function startNativeCamera(generation) {
       const selectedCamera = availableCameras[currentCameraIndex];
       const videoConstraints = getHdVideoConstraints(selectedCamera?.id || null);
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }); }
-      catch (error) {
-        // A newer start replaced this one; that is no reason to fall back to the slower decoder.
-        if (generation !== cameraController.generation) return;
-        throw error;
-      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints });
       if (softRefreshLocked || generation !== cameraController.generation) {
         stream.getTracks().forEach(track => track.stop());
         return;
@@ -4361,7 +4466,7 @@
         if (getSavedCameraIndex([selectedCamera]) === 0) localStorage.removeItem(CAMERA_CHOICE_KEY);
         currentCameraIndex = getPreferredCameraIndex(availableCameras);
         populateCameraDropdown();
-        return startNativeCamera();
+        return startNativeCamera(generation);
       }
 
       const video = document.createElement('video');
@@ -4379,11 +4484,7 @@
       cameraController.video = video;
       cameraController.engine = 'native';
       cameraTrack = cameraController.track;
-      try { await video.play(); }
-      catch (error) {
-        if (generation !== cameraController.generation) return;
-        throw error;
-      }
+      await video.play();
       if (generation !== cameraController.generation) return;
 
       try {
@@ -4427,19 +4528,17 @@
           const input = isScanningStoreQr ? video : getBarcodeCropCanvas(video);
           if (!input) return;
           const results = await cameraController.detector.detect(input);
+          detectorFailures = 0;
+          isDetectorProven = true;
           for (const result of results) {
             if (generation !== cameraController.generation || cameraController.paused || filterGeneration !== barcodeFilterGeneration) return;
             if (!result.rawValue) continue;
-            await onBarcodeDetected(result.rawValue, { source: 'camera', format: result.format, sequence });
+            try { await onBarcodeDetected(result.rawValue, { source: 'camera', format: result.format, sequence }); }
+            catch (error) { console.error('[Camera] Neizdevās apstrādāt svītrkodu.', error); }
           }
         }
       } catch (error) {
-        if (generation !== cameraController.generation) return;
-        lastCameraError = error;
-        cameraController.detector = null;
-        console.warn('[Camera] Native BarcodeDetector detect neizdevās; pārslēdzos uz html5-qrcode.', error);
-        await stopCameraSafely();
-        await startCameraFallback();
+        if (generation === cameraController.generation) await handleDetectorError(error);
       } finally {
         if (cameraController.detectingGeneration === generation) cameraController.detectingGeneration = null;
         if (cameraController.detectingGeneration === null && cameraController.engine === 'native' &&
@@ -4448,6 +4547,27 @@
           cameraController.detectionTimer = setTimeout(() => runNativeDetectionLoop(currentGeneration), getDetectionPause());
         }
       }
+    }
+
+    // One bad frame is not a reason to stop. Only a decoder that has never worked on this phone is replaced.
+    async function handleDetectorError(error) {
+      detectorFailures++;
+      console.warn(`[Camera] Kadra nolasīšana neizdevās (${detectorFailures}).`, error);
+      if (detectorFailures < DETECTOR_FAILURE_LIMIT) {
+        if (detectorFailures === 2) cameraController.detector = await createNativeBarcodeDetector() || cameraController.detector;
+        return;
+      }
+      detectorFailures = 0;
+      lastCameraError = error;
+      if (!isDetectorProven) {
+        console.warn('[Camera] BarcodeDetector šajā ierīcē nestrādā; pārslēdzos uz html5-qrcode.');
+        cameraController.detector = null;
+        await startCameraWithSelectedLens();
+        return;
+      }
+      detectorCheck = null;
+      await stopCameraSafely();
+      showCameraError(error);
     }
 
     // About 8 reads per second find a code; a code waiting for its second read is checked at full speed.
@@ -4540,12 +4660,15 @@
       }
     }
 
-    async function startCameraFallback() {
-      if (softRefreshLocked || isCameraManuallyDisabled || document.visibilityState === 'hidden') return;
-      try {
-        await stopCameraSafely();
-        if (softRefreshLocked) return;
-        const formatsToSupport = [
+    async function startCameraFallback(generation) {
+      // A container and a scanner of its own for every start: a late or failed one cannot disturb the next.
+      const host = document.createElement('div');
+      host.id = `html5Reader${generation}`;
+      host.style.cssText = 'width:100%;height:100%';
+      document.getElementById('reader').replaceChildren(host);
+      setupFallbackPreviewSizing();
+      const scanner = new Html5Qrcode(host.id, {
+        formatsToSupport: [
           Html5QrcodeSupportedFormats.EAN_13,
           Html5QrcodeSupportedFormats.EAN_8,
           Html5QrcodeSupportedFormats.UPC_A,
@@ -4553,66 +4676,37 @@
           Html5QrcodeSupportedFormats.ITF,
           Html5QrcodeSupportedFormats.CODE_128,
           Html5QrcodeSupportedFormats.QR_CODE
-        ];
-        if (!html5QrScanner) {
-          html5QrScanner = new Html5Qrcode("reader", { formatsToSupport, useBarCodeDetectorIfSupported: false });
-        }
-        const scanConfig = {
-          fps: 24,
-          disableFlip: true,
-          qrbox: getHtml5QrScanBox
-        };
-        let generation;
-        try {
-          setupFallbackPreviewSizing();
-          const cameraConfig = getSelectedCameraConfig();
-          const startGeneration = generation = cameraController.generation;
-          await html5QrScanner.start(cameraConfig, scanConfig,
-            (text, result) => handleHtml5BarcodeDetected(startGeneration, text, result), () => {});
-        } catch (firstError) {
-          lastCameraError = firstError;
-          if (askForCameraAgain(firstError)) { clearFallbackPreviewSizing(); return; }
-          await stopCameraSafely();
-          if (softRefreshLocked) return;
-          setupFallbackPreviewSizing();
-          const startGeneration = generation = cameraController.generation;
-          await html5QrScanner.start({ facingMode: "environment" }, scanConfig,
-            (text, result) => handleHtml5BarcodeDetected(startGeneration, text, result), () => {});
-        }
-        if (softRefreshLocked) {
-          await stopCameraSafely();
-          return;
-        }
-        if (generation !== cameraController.generation) {
-          // Stopped while it was starting, for example by locking the phone: this picture would never read a code.
-          await stopCameraSafely();
-          return startCameraWithSelectedLens();
-        }
-        isCameraRunning = true;
-        clearCameraSleep();
-        resetActivityTimer();
-        updateWakeLock();
-        cameraController.engine = 'fallback';
-        cameraController.paused = false;
-        updateCameraControlUI();
-        document.getElementById('cameraPausedOverlay').classList.add('hidden');
-        document.getElementById('cameraSleepOverlay').classList.add('hidden');
-        document.getElementById('cameraManualOverlay').classList.add('hidden');
-        document.getElementById('scanLaserLine').classList.remove('hidden');
-        setTimeout(() => {
-          const video = document.querySelector('#reader video');
-          if (video?.srcObject) {
-            cameraTrack = video.srcObject.getVideoTracks()[0] || null;
-            cameraController.track = cameraTrack;
-          }
-        }, 500);
-        console.info('[Camera] Dzinējs: Fallback html5-qrcode.');
-      } catch (e) {
-        lastCameraError = e;
-        clearFallbackPreviewSizing();
-        if (askForCameraAgain(e)) return;
-        console.error('[Camera] Neizdevās palaist html5-qrcode kameru.', e);
+        ],
+        useBarCodeDetectorIfSupported: false
+      });
+      html5QrScanner = scanner;
+      fallbackHost = host;
+      try {
+        await scanner.start(getSelectedCameraConfig(), { fps: 24, disableFlip: true, qrbox: getHtml5QrScanBox },
+          (text, result) => handleHtml5BarcodeDetected(generation, text, result), () => {});
+      } catch (error) {
+        await closeFallbackScanner(scanner, host);
+        throw error;
       }
+      if (softRefreshLocked || generation !== cameraController.generation) {
+        // Stopped while it was starting, for example by locking the phone.
+        await closeFallbackScanner(scanner, host);
+        return;
+      }
+      isCameraRunning = true;
+      clearCameraSleep();
+      resetActivityTimer();
+      updateWakeLock();
+      cameraController.engine = 'fallback';
+      cameraController.paused = false;
+      cameraTrack = host.querySelector('video')?.srcObject?.getVideoTracks()[0] || null;
+      cameraController.track = cameraTrack;
+      updateCameraControlUI();
+      document.getElementById('cameraPausedOverlay').classList.add('hidden');
+      document.getElementById('cameraSleepOverlay').classList.add('hidden');
+      document.getElementById('cameraManualOverlay').classList.add('hidden');
+      document.getElementById('scanLaserLine').classList.remove('hidden');
+      console.info('[Camera] Dzinējs: Fallback html5-qrcode.');
     }
 
     async function toggleCameraPower() {
@@ -4621,7 +4715,6 @@
       updateCameraControlUI();
       if (isCameraManuallyDisabled) {
         await stopCameraSafely();
-        document.getElementById('cameraManualOverlay').classList.remove('hidden');
         return;
       }
       document.getElementById('cameraManualOverlay').classList.add('hidden');
@@ -4671,22 +4764,20 @@
       if (cameraController.engine === 'native' && isCameraRunning) {
         const generation = cameraController.generation;
         const video = cameraController.video;
-        if (!video) {
-          cameraController.detector = null;
-          console.warn('[Camera] Native video elements vairs nav pieejams; pārslēdzos uz html5-qrcode.');
-          await stopCameraSafely();
-          await startCameraFallback();
+        if (!video || cameraController.track?.readyState === 'ended') {
+          console.warn('[Camera] Kameras attēls pauzes laikā pazuda; palaižu kameru no jauna.');
+          await startCameraWithSelectedLens();
           return;
         }
         try {
           await video.play();
           runNativeDetectionLoop(generation);
         } catch (error) {
+          // Stopped or paused again meanwhile.
+          if (generation !== cameraController.generation || cameraController.paused) return;
           lastCameraError = error;
-          cameraController.detector = null;
-          console.warn('[Camera] Native kameras atsākšana neizdevās; pārslēdzos uz html5-qrcode.', error);
-          await stopCameraSafely();
-          await startCameraFallback();
+          console.warn('[Camera] Kameras atsākšana neizdevās; palaižu kameru no jauna.', error);
+          await startCameraWithSelectedLens();
         }
       } else if (html5QrScanner && isCameraRunning) {
         try { html5QrScanner.resume(); } catch (e) {}
@@ -4738,22 +4829,14 @@
       isScanningStoreQr = true;
       resetBarcodeFilter();
       setStoreQrCameraBoxSize(true);
-      if (!cameraController.detector) {
-        cameraController.detector = await createNativeBarcodeDetector();
-      }
+      await ensureBarcodeDetector(true);
       if (isCameraManuallyDisabled) await toggleCameraPower();
       isCameraAsleep = false;
       document.getElementById('cameraSleepOverlay').classList.add('hidden');
       document.getElementById('storeQrScanOverlay').classList.remove('hidden');
       document.getElementById('storeQrScanMessage').innerText = 'Norādi kameru uz admin panelī redzamo QR kodu.';
       resetActivityTimer();
-      await stopCameraSafely();
       lastCameraError = null;
-      if (!availableCameras.length) {
-        try {
-          await loadBackCameras();
-        } catch (e) { lastCameraError = e; }
-      }
       await startCameraWithSelectedLens();
       if (!isCameraRunning) {
         const reason = lastCameraError ? ` (${lastCameraError.name || lastCameraError.message || lastCameraError})` : '';
