@@ -22,6 +22,11 @@
     })(location.host);
     if (EAN_ENV.isTest) {
       document.title = `[TESTS] ${document.title}`;
+      // Replaced before anyone can install the app; the static tags above stay those of production.
+      document.querySelector('link[rel="manifest"]').href = './manifest-test.json';
+      document.querySelector('link[rel="icon"]').href = './icons/icon-test-192.png';
+      document.querySelector('link[rel="apple-touch-icon"]').href = './icons/apple-touch-icon-test.png';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'EAN TESTS';
       document.addEventListener('DOMContentLoaded', () => {
         const badge = document.createElement('div');
         badge.id = 'testEnvironmentBadge';
@@ -1726,13 +1731,12 @@
       try {
         const link = document.querySelector('link[rel="manifest"]');
         if (!link || !isRoomConfigured()) return;
-        const manifestUrl = new URL('./manifest.json', location.href);
+        const manifestUrl = new URL(EAN_ENV.isTest ? './manifest-test.json' : './manifest.json', location.href);
         const manifest = await (await fetch(manifestUrl.href, { cache: 'no-cache' })).json();
         const startUrl = new URL(manifest.start_url || './index.html', manifestUrl);
         startUrl.hash = `room=${encodeURIComponent(getRoomId())}&store=${encodeURIComponent(getStoreDisplayName())}`;
         manifest.id = new URL(manifest.id || './index.html', manifestUrl).href;
         manifest.start_url = startUrl.href;
-        if (EAN_ENV.isTest) manifest.name = manifest.short_name = 'EAN TESTS';
         manifest.scope = new URL(manifest.scope || './', manifestUrl).href;
         manifest.icons = (manifest.icons || []).map(icon => ({ ...icon, src: new URL(icon.src, manifestUrl).href }));
         link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
