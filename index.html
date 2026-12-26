@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.65</title>
+  <title>EAN Skeneris Pro V2.66</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -495,8 +495,8 @@
     html body #catalogSearchResults .catalog-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
     html body #catalogSearchResults .catalog-code { font-size: .75rem; }
     html body #pendingApprovalModal button.w-full, html body #installBannerAction { border-color: transparent; background: rgb(var(--action)); color: rgb(var(--on-action)); }
-    /* Vienīgā «Saglabāt» poga, kas nav zila: tā maina veikala cenu. */
-    html body #editModal[data-mode="repricing"] #editSaveBtn { background: rgb(var(--warn)); color: rgb(var(--on-warn)); }
+    /* Pārcenošanā «Saglabāt» nav zila: tā maina veikala cenu. */
+    html body #editModal[data-mode="repricing"] #editSaveBtn, html body #qtyModal[data-mode="repricing"] #modalMainSubmitBtn { background: rgb(var(--warn)); color: rgb(var(--on-warn)); }
     html body #workerLoginModal .w-16 { background: rgb(var(--action) / .12); color: rgb(var(--action)); }
     #scanHistorySearchResults:not(:has(*)) { padding: 1.25rem 1rem; }
     html body [role="dialog"] input::placeholder { color: rgb(var(--ink-mute)); opacity: 1; }
@@ -6322,8 +6322,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.65';
-    const APP_UPDATE_SUMMARY = 'V2.65 — Vienotas krāsas: darbības ir zilas, dzēšana sarkana, un katram režīmam ir sava krāsa. Labošanas logā «Dzēst» tagad ir augšā.';
+    const APP_UPDATE_VERSION = '2.66';
+    const APP_UPDATE_SUMMARY = 'V2.66 — Vienotas krāsas: darbības ir zilas, dzēšana sarkana, cenas maiņa oranža. Labošanas logā «Dzēst» tagad ir augšā.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
