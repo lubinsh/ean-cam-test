@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.70</title>
+  <title>EAN Skeneris Pro V2.71</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -514,6 +514,59 @@
     html body #appUpdatePrompt { border: 1px solid var(--line); border-radius: 1.375rem; }
     html body #appUpdatePrompt button { border-radius: 999px; }
 
+    /* Instrukcija: pastāvīgais «Kā lietot» un vienreizējais «Kas mainījies» */
+    html body #settingsModal .help-entry { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 56px; padding: 0 1rem; border-radius: 1.25rem; background: rgb(var(--cell)); text-align: left; font-size: 1.0625rem; color: rgb(var(--ink)); }
+    .help-entry > .ico:first-child { color: rgb(var(--action-text)); }
+    .help-entry > span { flex: 1; }
+    .help-entry > .ico:last-child { color: rgb(var(--ink-mute)); }
+    #helpModal > div { display: flex; flex-direction: column; height: 100%; }
+    #whatsNewModal > div { display: flex; flex-direction: column; }
+    html body #helpModal h3, html body #whatsNewModal h3 { font-size: 1.5rem; line-height: 1.875rem; font-weight: 700; letter-spacing: -.02em; }
+    .help-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .help-topics { overflow: hidden; border-radius: 1.25rem; background: rgb(var(--cell)); }
+    .help-topics > details + details { border-top: 1px solid var(--line); }
+    .help-topics summary { display: flex; align-items: center; gap: .75rem; min-height: 54px; padding: .5rem 1rem; list-style: none; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink)); cursor: pointer; touch-action: manipulation; }
+    .help-topics summary::-webkit-details-marker { display: none; }
+    .help-topics summary > span { flex: 1; min-width: 0; }
+    .help-topics summary > .ico { flex: none; color: rgb(var(--action-text)); }
+    .help-topics summary > .ico:last-child { width: 18px; height: 18px; color: rgb(var(--ink-mute)); }
+    .help-topics details[open] > summary { font-weight: 600; }
+    .help-topics details[open] > summary > .ico:last-child { transform: rotate(90deg); }
+    .help-topics summary:focus-visible { outline: 2px solid rgb(var(--action)); outline-offset: -2px; border-radius: 1.25rem; }
+    .help-body { padding: 0 1rem 1rem; font-size: .9375rem; line-height: 1.3125rem; color: rgb(var(--ink-soft)); }
+    .help-body b { font-weight: 600; color: rgb(var(--ink)); }
+    .help-rows { display: grid; gap: .75rem; }
+    .help-rows > li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .75rem; align-items: start; }
+    .help-rows > li > .ico { justify-self: center; margin-top: 1px; width: 20px; height: 20px; color: rgb(var(--ink)); }
+    .help-num { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(var(--action)); color: rgb(var(--on-action)); font-size: .8125rem; font-weight: 700; line-height: 1; }
+    .help-rows > li > .help-num { justify-self: center; }
+    .help-note { margin-top: .875rem; padding: .625rem .75rem; border-radius: .875rem; background: var(--fill); }
+    .help-rows .mode-tile { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .5rem; background: rgb(var(--mode) / .16); color: rgb(var(--mode-text)); }
+    /* Ekrāna shēma: tās pašas ikonas un krāsas kā īstajā ekrānā */
+    .help-map { position: relative; overflow: hidden; margin: 0 -.5rem 1rem; border: 1px solid var(--line); border-radius: 1.25rem; background: rgb(var(--canvas)); color: rgb(var(--ink)); font-size: .8125rem; line-height: 1rem; }
+    .help-map > div { display: flex; align-items: center; min-height: 40px; padding: 0 .625rem; gap: .5rem; }
+    .help-map > div + div { border-top: 1px solid var(--line); }
+    .help-map .ico { width: 17px; height: 17px; }
+    .help-map .grow { flex: 1; min-width: 0; }
+    .help-map .cam { min-height: 58px; justify-content: center; background: #000; }
+    .help-map .cam > i { position: absolute; left: 14%; right: 14%; height: 2px; background: rgb(var(--mode-cam)); }
+    .help-map .cam > .help-num { z-index: 1; }
+    .help-map .tabs { gap: 0; padding: 0 .25rem 0 .625rem; letter-spacing: -.02em; }
+    .help-map .tabs > span:not(.help-num) { flex: 1 1 auto; display: grid; justify-items: center; gap: 2px; padding: .375rem 0; font-size: .75rem; color: rgb(var(--ink-soft)); }
+    .help-map .tabs > span.on:not(.help-num) { font-weight: 600; color: rgb(var(--mode-text)); }
+    .help-map .acts > span:not(.help-num) { flex: 1; display: flex; align-items: center; justify-content: center; gap: .375rem; font-weight: 600; }
+    .help-map .acts .ico { color: rgb(var(--action-text)); }
+    /* Atjauninājuma josla nedrīkst aizsegt instrukcijas pogas; tā parādās pēc loga aizvēršanas. */
+    body:has(#helpModal:not(.hidden), #whatsNewModal:not(.hidden)) #appUpdatePrompt { display: none; }
+    .news-rows { overflow: hidden; border-radius: 1.25rem; background: rgb(var(--cell)); }
+    .news-rows > li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .625rem 1rem .625rem .875rem; }
+    .news-rows > li + li { border-top: 1px solid var(--line); }
+    .news-rows .ico { width: 22px; height: 22px; justify-self: center; color: rgb(var(--action-text)); }
+    .news-rows .ico.is-bad { color: rgb(var(--bad-text)); }
+    .news-rows .ico.is-warn { color: rgb(var(--warn-text)); }
+    .news-rows b { display: block; font-size: 1rem; line-height: 1.25rem; font-weight: 600; color: rgb(var(--ink)); }
+    .news-rows span { display: block; margin-top: 1px; font-size: .875rem; line-height: 1.1875rem; color: rgb(var(--ink-soft)); }
+
     /* Šauri un īsi ekrāni */
     #appHeader span:has(> #mqttStatusDot) { flex-wrap: nowrap; column-gap: 4px; }
     #mqttStatusText { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -569,6 +622,7 @@
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4M12 17.5h.01"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
@@ -1116,6 +1170,8 @@
         <button type="button" id="settingsModalClose" onclick="closeSettingsModal()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute text-base font-semibold transition" aria-label="Aizvērt iestatījumus"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
 
+      <button type="button" class="help-entry" onclick="openHelp()"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-help"></use></svg><span>Kā lietot</span><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+
       <div class="space-y-2.5 text-sm">
         <div class="p-3 rounded-xl bg-raised border border-line space-y-2.5">
           <div>
@@ -1167,6 +1223,41 @@
         Saglabāt un aizvērt
       </button>
       <p class="text-center text-sm text-ink-mute">Lietotnes versija <span data-app-version class="font-mono font-semibold text-ink"></span></p>
+    </div>
+  </div>
+
+  <!-- MODĀLIS: Kā lietot -->
+  <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-hidden bg-surface border border-line rounded-2xl p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between pl-2">
+        <h3 id="helpTitle" class="text-ink">Kā lietot</h3>
+        <button type="button" onclick="closeHelp()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute" aria-label="Aizvērt instrukciju"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="help-scroll"><div class="help-topics"><details name="helpTopic" open><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-barcode"></use></svg><span>Kas kur atrodas</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><div class="help-map" aria-hidden="true" data-mode="inventory">
+<div><span class="help-num">1</span><b class="grow">Vārds</b><span class="help-num">2</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-power"></use></svg><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lens"></use></svg><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-settings"></use></svg></div>
+<div><span class="help-num">3</span><span class="grow">Veikals un preču bāze</span><span class="text-action">Mainīt</span></div>
+<div class="cam"><i></i><span class="help-num">4</span></div>
+<div class="acts"><span class="help-num">5</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-keyboard"></use></svg>Kods</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg>Meklēt</span><span>EAN / UPC</span></div>
+<div><span class="help-num">6</span><span class="grow">Pēdējās preces</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-history"></use></svg><span class="text-bad"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg></span></div>
+<div class="tabs"><span class="help-num">7</span><span class="on"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg>Inventūra</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-tag"></use></svg>Cenu zīmes</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-coins"></use></svg>Pārcenošana</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg>Pārbaude</span></div>
+</div><ul class="help-rows"><li><span class="help-num">1</span><div><b>Tavs vārds un savienojums.</b> Pieskaries, ja jāprasa atļauja vai jāmaina vārds.</div></li><li><span class="help-num">2</span><div><b>Pogas pēc kārtas:</b> atjaunot savienojumu, kamera, zibspuldze, cita kamera, iestatījumi.</div></li><li><span class="help-num">3</span><div><b>Veikals.</b> Lai to mainītu, noskenē cita veikala QR kodu.</div></li><li><span class="help-num">4</span><div><b>Kamera.</b> Turi svītrkodu rāmī.</div></li><li><span class="help-num">5</span><div><b>Ja kods neskenējas:</b> ieraksti to ar roku vai atrodi preci pēc nosaukuma.</div></li><li><span class="help-num">6</span><div><b>Saraksts.</b> Pieskaries precei, lai to labotu.</div></li><li><span class="help-num">7</span><div><b>Darba režīmi.</b> Krāsaina ir tā cilne, kurā tu strādā.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><span>Četri darba režīmi</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="mode-tile" data-mode="inventory"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-package"></use></svg></span><div><b>Inventūra.</b> Noskenē preci un ieraksti daudzumu.</div></li><li><span class="mode-tile" data-mode="labels"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-tag"></use></svg></span><div><b>Cenu zīmes.</b> Noskenē preci, un tā uzreiz ir sarakstā. Katra prece tikai vienreiz.</div></li><li><span class="mode-tile" data-mode="repricing"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-coins"></use></svg></span><div><b>Pārcenošana.</b> Noskenē preci un ieraksti jauno cenu.</div></li><li><span class="mode-tile" data-mode="pricecheck"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-search"></use></svg></span><div><b>Pārbaude.</b> Parāda cenu. Datoram neko nesūta.</div></li></ul><p class="help-note">Slēdzene pie režīma nozīmē, ka datorā vēl nav atļauta piekļuve. Pieskaries režīmam, lai to pieprasītu.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-keyboard"></use></svg><span>Izlabot vai izdzēst preci</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="help-num">1</span><div>Pieskaries precei sarakstā.</div></li><li><span class="help-num">2</span><div>Ieraksti pareizo skaitli un spied <b>Saglabāt</b>. Lai preci noņemtu, spied <b>Dzēst</b> pie tās nosaukuma.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-history"></use></svg><div><b>Labot vecāku</b> atrod inventūras preces, kuru vairs nav pēdējo 50 sarakstā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg><div><b>Miskaste</b> notīra sarakstu tikai šajā tālrunī. Dati datorā paliek.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><span>Kods nav atrasts bāzē</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><p>Skeneris pajautā, pirms pievieno nezināmu preci. Salīdzini ciparus ar iepakojumu.</p><div class="mt-3"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><div><b>Skenēt vēlreiz</b> — ja cipari nesakrīt.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg><div><b>Meklēt pēc nosaukuma</b> — ja prece bāzē varētu būt ar citu kodu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><div><b>Tomēr pievienot</b> — tikai ja cipari sakrīt un preces bāzē tiešām nav.</div></li></ul></div></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><span>Kamera un skenēšana</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-moon"></use></svg><div>Pēc 30 sekundēm bez darbības kamera iemieg. Pieskaries tai, lai turpinātu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg><div>Tumšā vietā ieslēdz zibspuldzi.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-barcode"></use></svg><div><b>EAN / UPC</b> uz 20 sekundēm ļauj noskenēt vienu citu kodu, piemēram, no kastes.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg><span>Vai viss ir nosūtīts?</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="text-ok" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg></span><div><b>Ķeksītis</b> — dators preci ir saņēmis.</div></li><li><span class="text-warn" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-clock"></use></svg></span><div><b>Pulkstenis</b> — prece vēl gaida nosūtīšanu. Skaits redzams arī pie tava vārda.</div></li></ul><p class="help-note">Bez interneta var turpināt skenēt. Preces nosūtīsies, kad savienojums atjaunosies.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Ja kaut kas nestrādā</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><div><b>Nav savienojuma</b> — pārbaudi internetu un spied atjaunošanas pogu augšā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lock"></use></svg><div><b>Režīmi ir slēgti</b> — palūdz datorā nospiest «Atļaut».</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><div><b>Vecas cenas vai trūkst preču</b> — palūdz no datora izsūtīt bāzi tālruņiem.</div></li></ul></div></details></div>
+        <button type="button" onclick="openWhatsNew()" class="mt-3 w-full h-12 text-action text-base font-semibold bg-raised">Kas mainījies jaunajā versijā</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODĀLIS: Kas mainījies (vienreiz pēc atjaunināšanas) -->
+  <div id="whatsNewModal" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-hidden bg-surface border border-line rounded-2xl p-4 space-y-3 shadow-xl">
+      <div class="px-2 pt-1">
+        <h3 id="whatsNewTitle" class="text-ink">Skenerim ir jauns izskats</h3>
+        <p class="mt-1 text-base text-ink-soft">Skenē tāpat kā līdz šim. Mainījies ir šis:</p>
+      </div>
+      <div class="help-scroll"><ul class="news-rows"><li><svg class="ico " aria-hidden="true"><use href="#i-package"></use></svg><div><b>Režīmi ir ekrāna apakšā</b><span>Agrāk tie bija virs kameras.</span></div></li><li><svg class="ico " aria-hidden="true"><use href="#i-keyboard"></use></svg><div><b>«Dzēst» ir pie nosaukuma</b><span>Labošanas logā apakšā tagad ir «Atcelt».</span></div></li><li><svg class="ico is-bad" aria-hidden="true"><use href="#i-trash"></use></svg><div><b>Sarakstu notīra miskastes ikona</b><span>Agrāk tur bija poga «Notīrīt».</span></div></li><li><svg class="ico is-warn" aria-hidden="true"><use href="#i-alert"></use></svg><div><b>Nezināmu kodu pārjautā</b><span>Visos režīmos, pirms preci pievieno.</span></div></li><li><svg class="ico " aria-hidden="true"><use href="#i-coins"></use></svg><div><b>Pārcenošanā redz veco cenu</b><span>Tā ir pārsvītrota zem jaunās cenas.</span></div></li><li><svg class="ico " aria-hidden="true"><use href="#i-moon"></use></svg><div><b>Ekrāns var būt gaišs vai tumšs</b><span>Maini to: Iestatījumi → Izskats.</span></div></li></ul></div>
+      <div class="grid gap-2 pt-1">
+        <button type="button" onclick="closeWhatsNew()" class="w-full h-12 bg-action text-on-action font-semibold text-base">Skaidrs</button>
+        <button type="button" onclick="openHelp(); closeWhatsNew()" class="w-full h-12 text-action font-semibold text-base">Atvērt instrukciju</button>
+      </div>
     </div>
   </div>
 
@@ -1297,6 +1388,52 @@
     function closeSelectSheet() {
       document.getElementById('selectSheet').classList.add('hidden');
     }
+
+    // Raise only when the «Kas mainījies» list changes so much that every worker must see it once, not with each app version.
+    const WHATS_NEW_VERSION = '1';
+    const WHATS_NEW_SEEN_KEY = 'ean_whats_new_seen';
+    // Who has never signed in on this phone has no old version to compare with.
+    if (!localStorage.getItem(WHATS_NEW_SEEN_KEY) && !localStorage.getItem('ean_device_id')) localStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION);
+    let isWhatsNewDue = localStorage.getItem(WHATS_NEW_SEEN_KEY) !== WHATS_NEW_VERSION;
+
+    function openHelp() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
+
+    function closeHelp() {
+      document.getElementById('helpModal').classList.add('hidden');
+      startCameraAfterHelp();
+    }
+
+    function openWhatsNew() {
+      document.getElementById('whatsNewModal').classList.remove('hidden');
+    }
+
+    function closeWhatsNew() {
+      isWhatsNewDue = false;
+      localStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION);
+      document.getElementById('whatsNewModal').classList.add('hidden');
+      startCameraAfterHelp();
+    }
+
+    // Called before the first camera start, so the news never interrupts scanning.
+    function showWhatsNewIfDue() {
+      if (!isWhatsNewDue || isScanningStoreQr || activeScanData || isAnyModalOpen()) return false;
+      openWhatsNew();
+      return true;
+    }
+
+    // Opened from the settings, the guide returns there; the settings start the camera themselves.
+    function startCameraAfterHelp() {
+      if (isAnyModalOpen()) return;
+      resetActivityTimer();
+      initCameraSystem();
+    }
+
+    // Closing the previous topic moves the opened one; keep its title in view.
+    document.querySelectorAll('#helpModal details').forEach(topic => topic.addEventListener('toggle', () => {
+      if (topic.open) topic.querySelector('summary').scrollIntoView({ block: 'nearest' });
+    }));
 
     const visualViewport = window.visualViewport;
     let viewportUpdateFrame = null;
@@ -2104,7 +2241,7 @@
     }
 
     function isAnyModalOpen() {
-      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
+      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal', 'helpModal', 'whatsNewModal'];
       return modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -4096,6 +4233,7 @@
     }
 
     async function initCameraSystem() {
+      if (showWhatsNewIfDue()) return;
       const stopped = stopCameraSafely();
       const generation = cameraController.generation;
       await stopped;
@@ -6612,6 +6750,8 @@
       const openDialog = [
         ['appDialog', () => closeAppDialog(false)],
         ['selectSheet', closeSelectSheet],
+        ['whatsNewModal', closeWhatsNew],
+        ['helpModal', closeHelp],
         ['diagnosticModal', closeDiagnosticModal],
         ['settingsModal', closeSettingsModal],
         ['catalogSearchModal', closeCatalogSearchModal],
@@ -6633,8 +6773,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.70';
-    const APP_UPDATE_SUMMARY = 'V2.70 — Android telefonos ciparnīcas taustiņi īsi novibrē, ievadot daudzumu, cenu vai kodu.';
+    const APP_UPDATE_VERSION = '2.71';
+    const APP_UPDATE_SUMMARY = 'V2.71 — Iestatījumos ir instrukcija «Kā lietot».';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
@@ -6662,7 +6802,7 @@
       const sourceVersion = sessionStorage.getItem(UPDATE_RELOAD_SOURCE_KEY);
       sessionStorage.removeItem(UPDATE_RELOAD_SOURCE_KEY);
       const seenVersion = localStorage.getItem(UPDATE_SEEN_VERSION_KEY);
-      if (sourceVersion && sourceVersion !== APP_UPDATE_VERSION && seenVersion !== APP_UPDATE_VERSION) {
+      if (!isWhatsNewDue && sourceVersion && sourceVersion !== APP_UPDATE_VERSION && seenVersion !== APP_UPDATE_VERSION) {
         document.getElementById('appUpdateTitle').textContent = 'Lietotne atjaunināta';
         document.getElementById('appUpdateSummary').textContent = APP_UPDATE_SUMMARY;
         document.getElementById('appUpdateLaterBtn').classList.add('hidden');
