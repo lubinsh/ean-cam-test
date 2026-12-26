@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.63</title>
+  <title>EAN Skeneris Pro V2.64</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -61,7 +61,7 @@
       const choice = getAppThemeChoice();
       const dark = choice === 'auto' ? systemDarkTheme.matches : choice === 'dark';
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#e8e8ee';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#0e0f12' : '#ffffff';
     }
     function setAppTheme(choice) {
       localStorage.setItem('ean_scanner_theme', choice);
@@ -69,6 +69,8 @@
     }
     systemDarkTheme.addEventListener?.('change', applyAppTheme);
     applyAppTheme();
+    // The accent follows the mode; set here too, so the first paint already has the right colour.
+    document.documentElement.dataset.appMode = localStorage.getItem('ean_app_mode') || 'inventory';
   </script>
 
   <!-- Fonts load without blocking; the system fonts are used until then and offline. -->
@@ -185,7 +187,7 @@
     /* html5-qrcode zīmē savu balto rāmi; darbinieks redz tikai lietotnes rāmi. */
     #qr-shaded-region { display: none !important; }
     #cameraPreview { position: absolute; inset: 0; }
-    #cameraBoxContainer { height: max(9rem, calc(min(75vw - 1.125rem, 33vh) - 3.25rem)); aspect-ratio: auto; }
+    #cameraBoxContainer { height: max(10rem, calc(min(75vw - 1.125rem, 33vh) - 6.5rem)); aspect-ratio: auto; }
     #cameraBoxContainer.store-qr-mode { height: auto; aspect-ratio: 4 / 3; }
     #cameraReticle { left: 5% !important; right: 5% !important; top: 17.5% !important; bottom: 17.5% !important; border: 0 !important; padding: 0 !important; }
     .numbtn { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
@@ -309,64 +311,80 @@
       display: none !important;
     }
     /* === iOS stils: tikai izskats, pārklāj augstāk esošos pamata stilus un krāsas. === */
-    html:root { --canvas: 232 232 238; --surface: 255 255 255; --raised: 233 233 238; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --accent: 0 98 214; --on-accent: 255 255 255; --save: 0 98 214; --ok: 26 115 48; --warn: 154 72 0; --bad: 200 0 24; --info: 0 98 214; --labels: 0 98 214; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .2); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); --accent-strong: 0 84 188; }
-    html:root[data-theme="dark"] { --canvas: 0 0 0; --surface: 28 28 30; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --accent: 100 176 255; --on-accent: 0 20 46; --save: 0 98 214; --ok: 75 217 110; --warn: 255 179 64; --bad: 255 125 118; --info: 100 176 255; --labels: 100 176 255; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); --accent-strong: 120 188 255; }
+    html:root { --canvas: 255 255 255; --surface: 255 255 255; --raised: 238 238 242; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --accent: 0 98 214; --on-accent: 255 255 255; --save: 0 98 214; --ok: 26 115 48; --warn: 154 72 0; --bad: 200 0 24; --info: 0 98 214; --labels: 0 98 214; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .24); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); --accent-strong: 0 84 188; }
+    html:root[data-theme="dark"] { --canvas: 14 15 18; --surface: 14 15 18; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --accent: 100 176 255; --on-accent: 0 20 46; --save: 0 98 214; --ok: 75 217 110; --warn: 255 179 64; --bad: 255 125 118; --info: 100 176 255; --labels: 100 176 255; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); --accent-strong: 120 188 255; }
+    /* Režīma krāsa: zaļa inventūrai, violeta cenu zīmēm, oranža pārcenošanai; cenu pārbaudei paliek zilā. */
+    html:root[data-app-mode="inventory"] { --accent: 0 110 60; --accent-strong: 0 94 51; --save: 0 110 60; }
+    html:root[data-app-mode="labels"] { --accent: 112 60 190; --accent-strong: 96 48 168; --save: 112 60 190; }
+    html:root[data-app-mode="repricing"] { --accent: 162 74 0; --accent-strong: 140 63 0; --save: 162 74 0; }
+    html:root[data-theme="dark"][data-app-mode="inventory"] { --accent: 75 217 110; --accent-strong: 110 228 140; --on-accent: 0 32 14; }
+    html:root[data-theme="dark"][data-app-mode="labels"] { --accent: 199 166 255; --accent-strong: 212 186 255; --on-accent: 32 10 62; }
+    html:root[data-theme="dark"][data-app-mode="repricing"] { --accent: 255 179 64; --accent-strong: 255 194 102; --on-accent: 46 22 0; }
     html body { font-family: -apple-system, 'SF Pro Text', Inter, Roboto, sans-serif; letter-spacing: -.01em; }
     html body .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 
     /* Navigācijas josla */
-    html body #appHeader { border-bottom: 0; background: rgb(var(--canvas)); padding-left: 16px; padding-right: 16px; }
-    #appHeader > div:first-child > div:last-child { gap: 0; border-radius: 999px; background: rgb(var(--surface)); }
+    html body #appHeader { gap: 4px; border-bottom: 0; background: rgb(var(--canvas)); padding-left: 0; padding-right: 0; padding-bottom: 0; }
+    html body #appHeader > div:first-child { padding: 0 6px 0 14px; }
+    #appHeader > div:first-child > div:last-child { gap: 0; }
     #appHeader .hbtn { border: 0; border-radius: 999px; background: none; color: rgb(var(--ink)); }
     #appHeader .hbtn:active { background: var(--fill); }
     #appHeader .hbtn.is-on { background: rgb(var(--ok) / .14); color: rgb(var(--ok)); }
     html body:has(#cameraSleepOverlay:not(.hidden)) #cameraPowerBtn { background: none; color: rgb(var(--ink-soft)); }
     #appHeader .hbtn.is-lit { background: #fbbf24; color: #1c1300; }
     html body #displayWorkerName { font-size: 1.0625rem; line-height: 1.375rem; }
-    html body #changeStoreBtn { min-height: 56px; padding: .375rem 1rem; border: 0; border-radius: 1.375rem; background: rgb(var(--surface)); }
-    html body #currentRoomText { font-size: 1.0625rem; line-height: 1.375rem; }
+    html body #changeStoreBtn { min-height: 46px; padding: .25rem 14px; border: solid var(--line); border-width: 1px 0; border-radius: 0; background: none; }
+    html body #changeStoreBtn:active { background: var(--fill); }
+    #changeStoreBtn > .tile { display: none; }
+    /* Wraps instead of cutting off a longer catalog status. */
+    #changeStoreBtn > .tile + span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .625rem; }
+    #changeStoreBtn > .tile + span > span { max-width: 100%; }
+    html body #currentRoomText { font-size: .9375rem; line-height: 1.25rem; }
     html body #catalogStatsText { font-size: .8125rem; }
     /* In the page flow, so it takes its own row instead of covering the camera or buttons. */
-    #unknownPortBanner { display: flex; flex: none; align-items: center; min-width: 0; margin: 0 16px .375rem; padding-left: 1rem; border-radius: 1.375rem; background: rgb(var(--warn)); color: rgb(var(--canvas)); font-size: .75rem; font-weight: 700; line-height: 1rem; }
+    #unknownPortBanner { display: flex; flex: none; align-items: center; min-width: 0; padding-left: 14px; background: rgb(var(--warn)); color: rgb(var(--canvas)); font-size: .75rem; font-weight: 700; line-height: 1rem; }
     #unknownPortBanner > span { flex: 1; min-width: 0; }
     #unknownPortBanner > button { flex: none; width: 44px; height: 44px; font-size: 1.375rem; line-height: 1; }
     @media (max-height: 450px) { #unknownPortBanner ~ main #cameraBoxContainer { min-height: min(8.5rem, 100%); } }
-    html body #installBanner { margin: 0 16px .375rem; border: 0; border-radius: 1.375rem; }
+    html body #installBanner { padding: .375rem 6px .375rem 14px; border: 0; border-bottom: 1px solid var(--line); }
     html body #installBanner button { border-radius: 999px; }
     html body #cameraSleepOverlay button { border-radius: 999px; }
 
     /* Kamera un darbības */
-    html body main.flex-1 { padding: .25rem 16px 0; gap: .625rem; }
-    html body #cameraBoxContainer { border: 0; border-radius: 1.5rem; }
+    html body main.flex-1 { padding: 0; gap: 0; }
+    html body #cameraBoxContainer { border: 0; border-radius: 0; }
+    html body #reader video { border-radius: 0; }
     html body #toastScanOverlay, html body #storeQrScanOverlay { border-radius: 1.125rem; }
-    .act { border: 0; border-radius: 999px; font-size: .9375rem; }
-    .act:active { background: var(--fill); }
+    html body main > div.grid { gap: 0; border: solid var(--line); border-width: 1px 0; }
+    .act { border: 0; border-radius: 0; font-size: .9375rem; }
+    .act + .act { border-left: 1px solid var(--line); }
+    .act:active { background: rgb(var(--accent) / .12); transform: none; }
 
-    /* Saraksts: virsraksts uz fona, rindas vienā kartītē */
+    /* Saraksts: no malas līdz malai, virsraksts režīma krāsas tonī */
     html body main > div:last-child { border: 0; border-radius: 0; background: none; }
-    html body main > div:last-child > div:first-child { border: 0; padding: 0 0 .125rem .25rem; }
-    html body #listTitleLabel { font-size: 1.125rem; line-height: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
-    html body #listEditHint { font-size: .8125rem; }
-    html body #recentScansList { flex: 0 1 auto; border-radius: 1.375rem; background: rgb(var(--surface)); }
+    html body main > div:last-child > div:first-child { border: 0; border-bottom: 1px solid var(--line); padding: 1px 6px 1px 14px; background: rgb(var(--accent) / .07); }
+    html body #listTitleLabel { font-size: .9375rem; line-height: 1.25rem; font-weight: 700; }
+    html body #recentScansList { background: rgb(var(--surface)); }
     #recentScansList > *, #catalogSearchResults > *, #scanHistorySearchResults > * { border: 0 !important; }
     #recentScansList > * + *, #catalogSearchResults > * + *, #scanHistorySearchResults > * + * { background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-position: 1rem 0; background-size: 100% 1px; }
-    html[data-theme="light"] #recentScansList { --line: rgba(60, 60, 67, .34); }
-    html body #recentScansList > [role="button"] { min-height: 48px; padding: .375rem 1rem; }
+    #recentScansList > * + * { background-position: 0 0; }
+    html body #recentScansList > [role="button"] { min-height: 46px; padding: .25rem 14px; gap: .625rem; }
     html body .scan-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
-    .scan-code > b { font-weight: 700; color: rgb(var(--ink)); }
-    html body #recentScansList .scan-value { font-size: 1.0625rem; }
-    html body #recentScansList .scan-value.is-price { font-size: .9375rem; }
+    .scan-code > b, .catalog-code > b { font-weight: 600; color: rgb(var(--ink-soft)); }
+    html body #recentScansList .scan-value, .scan-qty { font-size: 1.1875rem; line-height: 1.25rem; font-weight: 700; }
+    html body #recentScansList .scan-value.is-price { font-size: 1.0625rem; font-weight: 600; }
     html body #recentScansList .scan-value.is-changed { color: rgb(var(--warn)); }
-    .scan-euro { font-size: .75rem; font-weight: 500; color: rgb(var(--ink-mute)); }
+    .scan-euro, .scan-unit { font-size: .8125rem; font-weight: 500; color: rgb(var(--ink-mute)); }
+    /* A weight must not be mistaken for a count of pieces. */
+    .scan-unit.is-kg { font-weight: 700; color: rgb(var(--ink)); }
     html body #recentScansList .text-xs { font-size: .8125rem; }
     html body #recentScansList .scan-code { font-size: .75rem; }
 
     /* Cilnes apakšā */
-    #iosTabBar { padding: .5rem 16px max(.5rem, calc(env(safe-area-inset-bottom, 0px) - .5rem)); }
-    html body #modesContainer { gap: 0; border: 0; border-radius: 999px; background: rgb(var(--surface)); padding: 4px; box-shadow: 0 4px 16px -4px rgba(0, 0, 0, .18); }
-    html[data-theme="dark"] body #modesContainer { box-shadow: none; }
-    .mode-tab { min-height: 54px; border: 0; border-radius: 999px; color: rgb(var(--ink-soft)); }
-    .mode-tab[aria-pressed="true"] { background: var(--fill); color: rgb(var(--accent)); }
+    #iosTabBar { border-top: 1px solid var(--line); padding: .25rem 6px max(.375rem, calc(env(safe-area-inset-bottom, 0px) - .5rem)); }
+    html body #modesContainer { gap: 4px; border: 0; border-radius: 0; background: none; padding: 0; }
+    .mode-tab { min-height: 52px; border: 0; border-radius: .875rem; color: rgb(var(--ink-soft)); }
+    .mode-tab[aria-pressed="true"] { background: rgb(var(--accent) / .13); color: rgb(var(--accent-strong)); }
     .mode-tab[aria-pressed="true"] > .ico { fill: rgb(var(--accent) / .22); }
     .mode-lock { top: 6px; right: 18px; }
 
@@ -454,18 +472,18 @@
     #appDialogOk.is-danger { background: #c80018; }
     .app-dialog-actions button:active { opacity: .7; }
 
-    /* Vienāda krāsu nozīme: zila darbībai, zaļa tikai statusam */
+    /* Darbības ir režīma krāsā (--accent); skenējuma statusam paliek --ok, --warn un --bad. */
     html body #modalItemPrice, html body #catalogSearchResults .shrink-0 > span { padding: 0; border: 0; background: none; color: rgb(var(--ink)); }
     html body #catalogSearchResults .shrink-0 > span { font-size: .9375rem; }
-    html body #catalogSearchResults .catalog-name { font-size: 1.0625rem; line-height: 1.3125rem; font-weight: 400; }
-    html body #catalogSearchResults .catalog-code { font-size: .8125rem; }
+    html body #catalogSearchResults .catalog-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
+    html body #catalogSearchResults .catalog-code { font-size: .75rem; }
     html body #pendingApprovalModal button.w-full, html body #installBannerAction { border-color: transparent; background: rgb(var(--save)); color: #fff; }
     html body #workerLoginModal .w-16 { background: rgb(var(--accent) / .12); color: rgb(var(--accent)); }
     #scanHistorySearchResults:not(:has(*)) { padding: 1.25rem 1rem; }
     html body [role="dialog"] input::placeholder { color: rgb(var(--ink-mute)); opacity: 1; }
     #cameraBoxContainer:has(> #cameraSleepOverlay:not(.hidden)), #cameraBoxContainer:has(> #cameraManualOverlay:not(.hidden)) { background-color: rgb(var(--surface)); }
     #cameraBoxContainer:has(> #toastScanOverlay:not(.hidden)) > #cameraSleepOverlay > .ico { visibility: hidden; }
-    html body #appUpdatePrompt { border: 0; border-radius: 1.375rem; }
+    html body #appUpdatePrompt { border: 1px solid var(--line); border-radius: 1.375rem; }
     html body #appUpdatePrompt button { border-radius: 999px; }
 
     /* Šauri un īsi ekrāni */
@@ -474,14 +492,13 @@
     html body #listTitleLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #barcodeFilterBtn { white-space: nowrap; }
     @media (max-width: 379px) {
-      html body #appHeader { padding-left: 12px; padding-right: 12px; }
+      html body #appHeader > div:first-child { padding: 0 4px 0 12px; }
       #appHeader [data-app-version] { display: none; }
     }
     @media (min-width: 340px) and (max-width: 379px) {
       #appHeader div:has(> #syncBadge:not(.hidden)) #mqttStatusDot { display: none; }
     }
     @media (max-width: 374px) {
-      html body #listTitleLabel { font-size: .9375rem; }
       #installBanner .tile { display: none; }
       html body #installBannerText { font-size: .8125rem; line-height: 1.0625rem; }
       html body #recentScansList .text-xs { font-size: .75rem; }
@@ -1618,6 +1635,7 @@
       const reticle = document.getElementById('cameraReticle');
       const corners = document.querySelectorAll('.reticle-corner');
       const root = document.documentElement;
+      root.dataset.appMode = appMode;
 
       if (appMode === 'inventory') {
         if (laser) { laser.style.background = '#10b981'; laser.style.boxShadow = '0 0 16px 4px rgba(16, 185, 129, 0.95)'; }
@@ -1626,11 +1644,11 @@
         root.style.setProperty('--flash-color', '#10b981');
         root.style.setProperty('--flash-glow', 'rgba(16, 185, 129, 0.85)');
       } else if (appMode === 'labels') {
-        if (laser) { laser.style.background = '#6366f1'; laser.style.boxShadow = '0 0 16px 4px rgba(99, 102, 241, 0.95)'; }
+        if (laser) { laser.style.background = '#a855f7'; laser.style.boxShadow = '0 0 16px 4px rgba(168, 85, 247, 0.95)'; }
         if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-accent/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
-        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-indigo-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
-        root.style.setProperty('--flash-color', '#6366f1');
-        root.style.setProperty('--flash-glow', 'rgba(99, 102, 241, 0.85)');
+        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-purple-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
+        root.style.setProperty('--flash-color', '#a855f7');
+        root.style.setProperty('--flash-glow', 'rgba(168, 85, 247, 0.85)');
       } else if (appMode === 'repricing') {
         if (laser) { laser.style.background = '#f59e0b'; laser.style.boxShadow = '0 0 16px 4px rgba(245, 158, 11, 0.95)'; }
         if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-warn/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
@@ -5341,8 +5359,8 @@
           openQtyModalVariantsB(it.ean, it.nosaukums, priceEur, false, initStep);
         };
         div.innerHTML = `
-          <div class="truncate flex-1">
-            <p class="catalog-name text-sm font-semibold text-ink truncate"></p>
+          <div class="min-w-0 flex-1">
+            <p class="catalog-name line-clamp-2 text-sm font-medium text-ink"></p>
             <p class="catalog-code text-xs font-mono text-ink-mute mt-0.5"></p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -5353,7 +5371,7 @@
           </div>
         `;
         div.querySelector('.catalog-name').textContent = it.nosaukums;
-        div.querySelector('.catalog-code').textContent = it.ean;
+        fillScanCode(div.querySelector('.catalog-code'), it.ean);
         div.querySelector('.catalog-barcode').onclick = event => {
           event.stopPropagation();
           showBarcodeModal(it.ean, encodeURIComponent(it.nosaukums), priceEur);
@@ -5641,6 +5659,10 @@
       return base.toFixed(2) === price.toFixed(2) ? null : { text: base.toFixed(2), isRaised: price > base };
     }
 
+    function getQuantityHtml(qty) {
+      return Number.isInteger(qty) ? `${qty} <span class="scan-unit">gab.</span>` : `${Number(qty)} <span class="scan-unit is-kg">kg</span>`;
+    }
+
     // The last digits are what a worker compares with the shelf label, so they stand out.
     function fillScanCode(element, ean) {
       const code = String(ean || '');
@@ -5697,7 +5719,7 @@
             </div>
           </div>
           <div class="shrink-0 whitespace-nowrap text-right font-mono tabular-nums">
-            <p class="scan-value ${isPriceMain ? 'is-price' : ''} ${changedBase ? 'is-changed' : ''} text-base leading-5 font-semibold text-ink">${isPriceMain ? priceHtml : quantityText}</p>
+            <p class="scan-value ${isPriceMain ? 'is-price' : ''} ${changedBase ? 'is-changed' : ''} text-base leading-5 font-semibold text-ink">${isPriceMain ? priceHtml : getQuantityHtml(it.qty)}</p>
             <p class="text-xs leading-5 text-ink-soft">${secondaryHtml}</p>
           </div>
           ${syncStatus}
@@ -5775,15 +5797,18 @@
         const details = document.createElement('span');
         details.className = 'min-w-0';
         const name = document.createElement('span');
-        name.className = 'block truncate text-sm font-semibold text-ink';
+        name.className = 'line-clamp-2 text-sm font-medium leading-tight text-ink';
         name.textContent = scan.name || 'Nezināma prece';
         const metadata = document.createElement('span');
-        metadata.className = 'block mt-1 truncate text-xs font-mono text-ink-mute';
-        metadata.textContent = `${scan.ean || 'Bez koda'} · ${new Date(scan.timestamp).toLocaleString('lv-LV')}`;
+        metadata.className = 'block mt-0.5 text-xs font-mono text-ink-mute';
+        const code = document.createElement('span');
+        code.className = 'scan-code whitespace-nowrap';
+        fillScanCode(code, scan.ean || 'Bez koda');
+        metadata.append(code, ` · ${new Date(scan.timestamp).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`);
         details.append(name, metadata);
         const quantity = document.createElement('span');
-        quantity.className = 'shrink-0 rounded-lg bg-ok/10 px-2.5 py-1.5 text-xs font-semibold font-mono text-ok';
-        quantity.textContent = `${scan.qty} ${Number.isInteger(scan.qty) ? 'gab.' : 'kg'}`;
+        quantity.className = 'scan-qty shrink-0 whitespace-nowrap font-mono text-ink';
+        quantity.innerHTML = getQuantityHtml(scan.qty);
         const missing = isScanMissingFromCatalog(scan);
         if (missing) {
           const badge = document.createElement('span');
@@ -6283,8 +6308,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.63';
-    const APP_UPDATE_SUMMARY = 'V2.63 — Pārskatāmāks skenējumu saraksts: izcelti EAN pēdējie četri cipari, un pārcenotajām precēm redzama iepriekšējā cena.';
+    const APP_UPDATE_VERSION = '2.64';
+    const APP_UPDATE_SUMMARY = 'V2.64 — Blīvāks izskats: ekrānā redzams vairāk preču, daudzums ir lielāks, un katram režīmam ir sava krāsa.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
