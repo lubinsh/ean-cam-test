@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.67</title>
+  <title>EAN Skeneris Pro V2.68</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -191,6 +191,8 @@
     /* html5-qrcode zīmē savu balto rāmi; darbinieks redz tikai lietotnes rāmi. */
     #qr-shaded-region { display: none !important; }
     #cameraPreview { position: absolute; inset: 0; }
+    #reader { position: relative; }
+    #cameraMirror { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #cameraBoxContainer { height: max(10rem, calc(min(75vw - 1.125rem, 33vh) - 6.5rem)); aspect-ratio: auto; }
     #cameraBoxContainer.store-qr-mode { height: auto; aspect-ratio: 4 / 3; }
     #cameraReticle { left: 5% !important; right: 5% !important; top: 17.5% !important; bottom: 17.5% !important; border: 0 !important; padding: 0 !important; }
@@ -1352,7 +1354,7 @@
     let cameraTrack = null;
     const NATIVE_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128', 'qr_code'];
     const PRODUCT_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-    const BARCODE_FORMAT_LABELS = { ean_13: 'EAN-13', ean_8: 'EAN-8', upc_a: 'UPC-A', upc_e: 'UPC-E', itf: 'ITF-14', code_128: 'CODE-128' };
+    const BARCODE_FORMAT_LABELS = { ean_13: 'EAN-13', ean_8: 'EAN-8', upc_a: 'EAN-13 / UPC-A', upc_e: 'UPC-E', itf: 'ITF-14', code_128: 'CODE-128' };
     const SCAN_CONFIRM_WINDOW_MS = 800;
     let allowAnyBarcodeOnce = false;
     let barcodeFilterTimer = null;
@@ -3071,8 +3073,7 @@
     function updateQtyModalStockInfo(ean = activeScanData?.ean, mode = appMode) {
       const stockInfo = document.getElementById('qtyModalStockInfo');
       if (!stockInfo) return;
-      const catalogEan = activeScanData && activeScanData.ean === ean ? activeScanData.catalogEan : ean;
-      const item = catalogEan ? localCatalog.get(String(catalogEan)) : null;
+      const item = ean ? localCatalog.get(String(ean)) : null;
       const text = getPhoneStockDisplayText(item, mode);
       stockInfo.innerText = text || '';
       stockInfo.classList.toggle('hidden', !text);
@@ -4318,6 +4319,7 @@
         cameraController.video.pause();
         cameraController.video.srcObject = null;
         cameraController.video.remove();
+        document.getElementById('cameraMirror')?.remove();
       }
       if (cameraController.stream) {
         cameraController.stream.getTracks().forEach(track => track.stop());
@@ -4446,15 +4448,24 @@
 
     // UPC-A is EAN-13 without its leading zero, and UPC-E is a shortened UPC-A. EAN-8 is never changed.
     function getUpcA(code, format) {
-      if (format === 'upc_a') return code;
+      if (format === 'upc_a') return code.slice(-12);
       if (format === 'upc_e') return expandUpcEToUpcA(code) || '';
       return format === 'ean_13' && code[0] === '0' ? code.slice(1) : '';
     }
 
+    // The code to show, save and send. Decoders report EAN-13 with a leading zero as a 12-digit UPC-A, so the zero
+    // is put back, unless the catalog itself has the item without it: Admin finds items only by the exact code.
     function getCatalogEan(code, format) {
       if (localCatalog.has(code)) return code;
       const upcA = getUpcA(code, format);
-      return (upcA && [upcA, `0${upcA}`].find(ean => localCatalog.has(ean))) || code;
+      const found = upcA && [upcA, `0${upcA}`].find(ean => localCatalog.has(ean));
+      return found || (format === 'upc_a' ? `0${upcA}` : code);
+    }
+
+    // Labels saved by older versions may have the same code without its leading zero.
+    function isSameEan(a, b) {
+      const full = ean => /^\d{12}$/.test(ean) ? `0${ean}` : String(ean);
+      return full(a) === full(b);
     }
 
     // One blurred frame can give a wrong code with a valid check digit, so several frames in a row must agree.
@@ -4584,6 +4595,28 @@
       return selectedCamera?.id ? selectedCamera.id : { facingMode: 'environment' };
     }
 
+    // Safari on iPhone and iPad may paint a live camera <video> too small or out of place, although the frames and
+    // all sizes the page can read are right (WebKit bug 330932). So every frame is drawn over it on a canvas.
+    function mirrorCameraToCanvas(video) {
+      if (!video.requestVideoFrameCallback) return;
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { alpha: false });
+      if (!context) return;
+      canvas.id = 'cameraMirror';
+      const paint = () => {
+        if (cameraController.video !== video) { canvas.remove(); return; }
+        const { videoWidth: width, videoHeight: height } = video;
+        if (width && height) {
+          if (canvas.width !== width) canvas.width = width;
+          if (canvas.height !== height) canvas.height = height;
+          context.drawImage(video, 0, 0, width, height);
+          if (!canvas.isConnected) video.after(canvas);
+        }
+        video.requestVideoFrameCallback(paint);
+      };
+      video.requestVideoFrameCallback(paint);
+    }
+
     async function startNativeCamera(generation) {
       const selectedCamera = availableCameras[currentCameraIndex];
       const videoConstraints = getHdVideoConstraints(selectedCamera?.id || null);
@@ -4618,6 +4651,7 @@
       cameraController.video = video;
       cameraController.engine = 'native';
       cameraTrack = cameraController.track;
+      if (isIosDevice()) mirrorCameraToCanvas(video);
       await video.play();
       if (generation !== cameraController.generation) return;
 
@@ -4630,7 +4664,9 @@
           advanced.push({ zoom: Math.min(1.5, caps.zoom.max) });
         }
         if (advanced.length && track?.applyConstraints) {
-          await track.applyConstraints({ advanced });
+          // New constraints replace the old ones: without the size, the picture could change its size after the start.
+          const { width, height, frameRate } = videoConstraints;
+          await track.applyConstraints(isIosDevice() ? { width, height, frameRate, advanced } : { advanced });
         }
       } catch (error) {
         console.info('[Camera] Neizdevās piemērot kameras fokusa vai tālummaiņas iestatījumus.', error);
@@ -5144,9 +5180,9 @@
         else appAlert('Kods nav derīgs', barcode.error);
         return;
       }
-      const { code: cleanEan, format } = barcode;
-      const catalogEan = getCatalogEan(cleanEan, format);
-      const item = localCatalog.get(catalogEan);
+      const { format } = barcode;
+      const cleanEan = getCatalogEan(barcode.code, format);
+      const item = localCatalog.get(cleanEan);
       const now = Date.now();
       const isPriceCheck = !isDeviceApproved || appMode === 'pricecheck';
       if (!isPriceCheck) {
@@ -5165,7 +5201,7 @@
         if (cleanEan === lastScannedCode && (now - lastScannedTime < 2400)) return;
       }
       if (isCameraResult) {
-        if (!confirmCameraBarcode(cleanEan, format, options.sequence, now, Boolean(item))) return;
+        if (!confirmCameraBarcode(barcode.code, format, options.sequence, now, Boolean(item))) return;
         if (allowAnyBarcodeOnce) resetBarcodeFilter();
       }
 
@@ -5175,7 +5211,7 @@
       const { name, price: basePriceEur } = getScanItemInfo(item);
 
       const isListedLabel = !isPriceCheck && appMode === 'labels' &&
-        recentScansMemory.some(s => s.ean === cleanEan && s.mode === 'labels');
+        recentScansMemory.some(s => isSameEan(s.ean, cleanEan) && s.mode === 'labels');
       if (!item && !isListedLabel) {
         openUnknownCodeDialog(cleanEan, format, isManual, isPriceCheck ? 'pricecheck' : appMode);
         return;
@@ -5227,14 +5263,14 @@
         isScanCooldown = true;
         playAudioTone('success');
         triggerHaptic('short');
-        await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'price', catalogEan);
+        await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'price');
         return;
       }
 
       isScanCooldown = true;
       playAudioTone('success');
       triggerHaptic('short');
-      await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'qty', catalogEan);
+      await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'qty');
     }
 
     async function saveLabelScan(ean, item) {
@@ -5354,23 +5390,24 @@
       if (!scan || isSavingUnknownLabel) return;
       // The right to scan, the mode or the shop may have changed while the question was open.
       if (!isDeviceApproved || appMode !== scan.mode || getRoomId() !== scan.roomId) return cancelUnknownCode();
-      const catalogEan = getCatalogEan(scan.code, scan.format);
-      const item = localCatalog.get(catalogEan) || null;
+      // The catalog may have arrived while the question was open.
+      const ean = getCatalogEan(scan.code, scan.format);
+      const item = localCatalog.get(ean) || null;
       if (scan.mode !== 'labels') {
         closeUnknownCodeDialog();
         isScanCooldown = true;
         const { name, price } = getScanItemInfo(item);
-        await openQtyModalVariantsB(scan.code, name, price, !item, scan.mode === 'repricing' ? 'price' : 'qty', catalogEan);
+        await openQtyModalVariantsB(ean, name, price, !item, scan.mode === 'repricing' ? 'price' : 'qty');
         return;
       }
-      if (recentScansMemory.some(entry => entry.ean === scan.code && entry.mode === 'labels')) return cancelUnknownCode();
+      if (recentScansMemory.some(entry => isSameEan(entry.ean, ean) && entry.mode === 'labels')) return cancelUnknownCode();
       const buttons = document.querySelectorAll('#unknownCodeModal button');
       const errorMessage = document.getElementById('unknownCodeError');
       isSavingUnknownLabel = true;
       buttons.forEach(button => { button.disabled = true; });
       errorMessage.classList.add('hidden');
       try {
-        await saveLabelScan(scan.code, item);
+        await saveLabelScan(ean, item);
         pendingUnknownScan = null;
         document.getElementById('unknownCodeModal').classList.add('hidden');
         await restoreCameraAfterUnknownCode();
@@ -5698,7 +5735,7 @@
       if (!isCameraRunning && !isAnyModalOpen()) await startCameraWithSelectedLens();
     }
 
-    async function openQtyModalVariantsB(ean, name, basePrice, isUnknown, initialStep = 'qty', catalogEan = ean) {
+    async function openQtyModalVariantsB(ean, name, basePrice, isUnknown, initialStep = 'qty') {
       await stopCameraSafely();
       let startingPrice = basePrice;
 
@@ -5707,7 +5744,7 @@
         startingPrice = existingScan.price;
       }
 
-      activeScanData = { ean, name, basePrice, isUnknown, catalogEan, mode: appMode };
+      activeScanData = { ean, name, basePrice, isUnknown, mode: appMode };
       currentScanPhotos = [];
       keypadQtyValue = "1";
       keypadPriceValue = startingPrice;
@@ -6578,8 +6615,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.67';
-    const APP_UPDATE_SUMMARY = 'V2.67 — Precīzāka skenēšana, jautājums pirms nezināmas preces pievienošanas un labāka preču meklēšana.';
+    const APP_UPDATE_VERSION = '2.68';
+    const APP_UPDATE_SUMMARY = 'V2.68 — Kodi ar sākuma nulli tiek saglabāti pilnībā, un salabots kameras attēls iPad un iPhone.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
