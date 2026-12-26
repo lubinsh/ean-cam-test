@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.66</title>
+  <title>EAN Skeneris Pro V2.67</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -221,7 +221,7 @@
     }
     [role="dialog"] > div:first-child { min-height: 0; max-height: 100%; }
     html body [role="dialog"] button, #appUpdatePrompt button { min-width: 44px; min-height: 44px; }
-    #unknownLabelConfirmModal > div { overflow-y: auto; }
+    #unknownCodeModal > div { overflow-y: auto; }
     @supports (-webkit-touch-callout: none) {
       html body [role="dialog"] { padding-top: max(28px, env(safe-area-inset-top, 0px)); }
     }
@@ -380,7 +380,7 @@
     #recentScansList > * + * { background-position: 0 0; }
     html body #recentScansList > [role="button"] { min-height: 46px; padding: .25rem 14px; gap: .625rem; }
     html body .scan-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
-    .scan-code > b, .catalog-code > b { font-weight: 600; color: rgb(var(--ink-soft)); }
+    .scan-code > b, .catalog-code > b, .unknown-code > b { font-weight: 600; color: rgb(var(--ink-soft)); }
     html body #recentScansList .scan-value, .scan-qty { font-size: 1.1875rem; line-height: 1.25rem; font-weight: 700; }
     html body #recentScansList .scan-value.is-price { font-size: 1.0625rem; font-weight: 600; }
     html body #recentScansList .scan-value.is-changed { color: rgb(var(--warn-text)); }
@@ -412,9 +412,16 @@
     html body [role="dialog"] div.border.bg-raised, html body [role="dialog"] div.border.bg-field, html body [role="dialog"] .rounded-xl.border.border-line:not(button):not(input):not(select) { border-color: transparent; border-radius: 1.25rem; background: rgb(var(--cell)); }
     html body [role="dialog"] input:not([readonly]):not(.switch) { border-color: transparent; border-radius: 1rem; background: rgb(var(--cell)); color: rgb(var(--ink)); }
     #catalogSearchModal > div, #scanHistorySearchModal > div { height: 100%; }
+    html body #unknownCodeModal { align-items: center; padding-left: 1rem; padding-right: 1rem; padding-bottom: max(1rem, var(--visual-viewport-safe-bottom)); }
+    html body #unknownCodeModal > div { max-width: 24rem; border-radius: 1.75rem; padding: 1rem; }
+    #unknownCodeAddBtn { box-shadow: inset 0 0 0 1.5px rgb(var(--warn) / .55); }
+    .unknown-code { font-size: 1.625rem; line-height: 2rem; font-variant-numeric: tabular-nums; }
+    html body .unknown-code > b { font-weight: 700; color: rgb(var(--ink)); }
     #catalogSearchResults, #scanHistorySearchResults { flex: 0 1 auto; padding: 0; border-radius: 1.25rem; background: rgb(var(--cell)); }
     #catalogSearchResults > *, #scanHistorySearchResults > * { margin: 0 !important; }
     #catalogSearchResults > :not(p), #scanHistorySearchResults > :not(p) { padding: .5rem 1rem !important; }
+    .search-summary { position: sticky; top: 0; z-index: 1; padding: .625rem 1rem; background: rgb(var(--cell)); }
+    html body [role="dialog"] .search-more { min-height: 52px; border-radius: 0; }
     html body #unknownItemBlock { border: 0; border-radius: 1.25rem; }
     .sheet-actions { bottom: calc(var(--pb) * -1); margin-bottom: calc(var(--pb) * -1) !important; padding-bottom: var(--pb); background: rgb(var(--sheet)); }
     html body .sheet-actions button { min-height: 52px; font-size: 1.0625rem; }
@@ -864,7 +871,7 @@
         <input type="text" id="catalogSearchInput" aria-label="Meklēt preci pēc nosaukuma vai koda" placeholder="Ierakstiet nosaukumu vai kodu..." oninput="onCatalogSearchType(this.value)" class="w-full h-12 px-4 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-action">
       </div>
       <div id="catalogSearchResults" class="smooth-scroll-list flex-1 min-h-0 overflow-y-auto divide-y divide-line space-y-1 pr-1">
-        <p class="text-center text-sm text-ink-mute py-10">Ierakstiet vismaz 2 burtus meklēšanai</p>
+        <p class="text-center text-sm text-ink-mute py-10">Ierakstiet nosaukumu vai kodu meklēšanai</p>
       </div>
     </div>
   </div>
@@ -903,8 +910,9 @@
         <button type="button" onclick="closeManualEanModal()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute text-lg font-semibold" aria-label="Aizvērt svītrkoda ievadi"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
       <div class="px-3 py-2.5 bg-field rounded-xl border border-line text-center">
-        <input type="text" id="manualEanDisplay" readonly inputmode="none" value="" placeholder="Ievadiet ciparus..." class="placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:tracking-normal w-full text-center text-2xl font-semibold font-mono tracking-widest text-ink bg-transparent focus:outline-none">
+        <input type="text" id="manualEanDisplay" readonly aria-label="Ievadītais kods" aria-describedby="manualEanError" inputmode="none" value="" placeholder="Ievadiet ciparus..." class="placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:tracking-normal w-full text-center text-2xl font-semibold font-mono tracking-widest text-ink bg-transparent focus:outline-none">
       </div>
+      <p id="manualEanError" class="hidden px-2 text-sm font-medium leading-snug text-bad" role="alert"></p>
       <div class="grid grid-cols-3 gap-2">
         <button type="button" onclick="pressEanDigit('1')" class="numbtn min-h-[52px] py-2 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">1</button>
         <button type="button" onclick="pressEanDigit('2')" class="numbtn min-h-[52px] py-2 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">2</button>
@@ -926,25 +934,28 @@
     </div>
   </div>
 
-  <!-- MODĀLIS: Nezināms kods cenu zīmēs -->
-  <div id="unknownLabelConfirmModal" role="dialog" aria-modal="true" aria-labelledby="unknownLabelConfirmTitle" aria-describedby="unknownLabelConfirmMessage" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col justify-end p-2.5 sm:p-4">
-    <div class="w-full max-w-sm mx-auto bg-surface border border-warn/30 rounded-2xl p-4 space-y-3 shadow-xl">
-      <div class="flex items-start gap-3">
-        <span class="text-warn"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-alert"></use></svg></span>
-        <div class="min-w-0">
-          <h3 id="unknownLabelConfirmTitle" class="text-base font-semibold text-ink">Prece nav atrasta katalogā</h3>
-          <p id="unknownLabelConfirmMessage" class="mt-1 text-sm leading-relaxed text-ink-soft">Pārbaudi, vai svītrkods ir pilns un nolasīts pareizi.</p>
+  <!-- MODĀLIS: Kods nav atrasts bāzē (visos režīmos, pirms jebkādas pievienošanas) -->
+  <div id="unknownCodeModal" role="dialog" aria-modal="true" aria-labelledby="unknownCodeTitle" aria-describedby="unknownCodeMessage" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
+    <div class="w-full max-w-sm mx-auto bg-surface rounded-2xl p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 pl-2">
+          <h3 id="unknownCodeTitle" class="font-semibold text-ink">Kods nav atrasts bāzē</h3>
+          <span class="mode-chip"></span>
         </div>
+        <button type="button" onclick="cancelUnknownCode()" class="min-h-11 min-w-11 shrink-0 rounded-xl bg-raised border border-line text-ink-soft font-semibold" aria-label="Aizvērt un nepievienot"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
-      <div class="rounded-xl border border-line bg-field p-3">
-        <p class="text-xs text-ink-mute">Nolasītais kods</p>
-        <p id="unknownLabelConfirmEan" class="mt-1 break-all font-mono text-lg font-semibold tracking-wider text-warn"></p>
+      <div class="rounded-xl border border-line bg-field px-2 py-3 text-center">
+        <p id="unknownCodeValue" class="unknown-code break-all font-mono text-ink"></p>
+        <p id="unknownCodeFormat" class="mt-1 text-sm font-medium text-ink-soft"></p>
       </div>
-      <p class="text-sm leading-relaxed text-warn">Turpinot, cenu zīme tiks pievienota kā “Nezināma prece” ar cenu 0,00 €.</p>
-      <p id="unknownLabelConfirmError" class="hidden text-sm text-bad" role="alert"></p>
-      <div class="flex gap-2 pt-1">
-        <button type="button" id="unknownLabelConfirmCancelBtn" onclick="cancelUnknownLabelEanConfirmation()" class="flex-1 min-h-11 rounded-xl bg-raised text-ink text-sm font-semibold active:scale-95">Skenēt vēlreiz</button>
-        <button type="button" id="unknownLabelConfirmBtn" onclick="confirmUnknownLabelEan()" class="flex-1 min-h-11 rounded-xl bg-amber-500 text-slate-950 text-sm font-semibold active:scale-95">Pievienot tik un tā</button>
+      <p id="unknownCodeShortWarning" class="hidden flex items-start gap-2 px-2 text-sm font-semibold leading-snug text-warn"><svg class="ico h-5 w-5 shrink-0" aria-hidden="true"><use href="#i-alert"></use></svg><span>Pārbaudi ciparus uz iepakojuma — īss vai rets kods</span></p>
+      <p id="unknownCodeMessage" class="px-2 text-sm leading-relaxed text-ink-soft"></p>
+      <p id="unknownCodeLabelNote" class="hidden px-2 text-sm leading-relaxed text-ink-soft">Ja pievienosi, cenu zīmē būs “Nezināma prece” un cena 0,00 €.</p>
+      <p id="unknownCodeError" class="hidden px-2 text-sm text-bad" role="alert"></p>
+      <div class="space-y-2 pt-1">
+        <button type="button" id="unknownCodeRetryBtn" data-autofocus onclick="retryUnknownCode()" class="w-full py-3 rounded-xl bg-action text-on-action text-base font-semibold active:scale-95">Skenēt vēlreiz</button>
+        <button type="button" id="unknownCodeSearchBtn" onclick="searchUnknownCodeByName()" class="w-full py-3 rounded-xl bg-raised text-ink text-sm font-semibold active:scale-95">Meklēt pēc nosaukuma</button>
+        <button type="button" id="unknownCodeAddBtn" onclick="addUnknownCode()" class="w-full py-3 rounded-xl text-warn text-sm font-semibold active:scale-95">Tomēr pievienot</button>
       </div>
     </div>
   </div>
@@ -1340,6 +1351,9 @@
     let isTorchOn = false;
     let cameraTrack = null;
     const NATIVE_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128', 'qr_code'];
+    const PRODUCT_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+    const BARCODE_FORMAT_LABELS = { ean_13: 'EAN-13', ean_8: 'EAN-8', upc_a: 'UPC-A', upc_e: 'UPC-E', itf: 'ITF-14', code_128: 'CODE-128' };
+    const SCAN_CONFIRM_WINDOW_MS = 800;
     let allowAnyBarcodeOnce = false;
     let barcodeFilterTimer = null;
     let barcodeFilterExpiresAt = 0;
@@ -1458,8 +1472,8 @@
     let lastScannedTime = 0;
     let lastPriceCheckCode = '';
     let lastPriceCheckSeenAt = 0;
-    let pendingUnknownLabelEan = '';
-    let isSavingUnknownLabelEan = false;
+    let pendingUnknownScan = null;
+    let isSavingUnknownLabel = false;
 
     const CAMERA_CHOICE_KEY = 'ean_camera_choice';
     let availableCameras = [];
@@ -2088,7 +2102,7 @@
     }
 
     function isAnyModalOpen() {
-      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
+      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal'];
       return modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -2120,6 +2134,18 @@
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.21);
         }
+        else if (type === 'unknown') {
+          // Two falling notes, so an unknown code is heard without looking at the screen.
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(330, now + 0.13);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.setValueAtTime(0.0001, now + 0.1);
+          gain.gain.setValueAtTime(0.07, now + 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.33);
+        }
         // An open context keeps the audio hardware awake.
         setTimeout(() => ctx.close().catch(() => {}), 600);
       } catch (e) {}
@@ -2129,6 +2155,7 @@
       if (!navigator.vibrate) return;
       if (type === 'short') navigator.vibrate(50);
       else if (type === 'warning') navigator.vibrate([70, 50, 70]);
+      else if (type === 'unknown') navigator.vibrate([160, 80, 160]);
     }
 
     let softRefreshLocked = false;
@@ -2398,6 +2425,7 @@
             const items = req.result || [];
             localCatalog.clear();
             items.forEach(it => localCatalog.set(String(it.ean), it));
+            onCatalogContentChanged();
             updateCatalogStatsUI();
             resolve(localCatalog.size);
           };
@@ -2497,13 +2525,16 @@
           tx.oncomplete = () => {
             let added = 0;
             let changed = 0;
+            let areNamesChanged = false;
             items.forEach(it => {
               const ean = String(it.ean);
               const previous = before.get(ean);
               if (!previous) added++;
               else if (previous.nosaukums !== it.nosaukums || previous.cena !== it.cena || previous.atlikums !== it.atlikums) changed++;
+              if (previous?.nosaukums !== it.nosaukums) areNamesChanged = true;
               localCatalog.set(ean, it);
             });
+            onCatalogContentChanged(areNamesChanged || added > 0);
             updateCatalogStatsUI();
             resolve({ added, changed });
           };
@@ -2900,6 +2931,7 @@
       if (transferType === 'full') localCatalog.clear();
       if (transferType === 'full' || transferType === 'delta') {
         incomingItems.forEach(item => localCatalog.set(String(item.ean), item));
+        onCatalogContentChanged();
       }
       activeCatalogSyncMetadata = {
         roomId,
@@ -4149,6 +4181,23 @@
       return Math.max(0, preferredIndex);
     }
 
+    // The decoder is asked only for what is being scanned now: a format it does not look for cannot be misread.
+    function getActiveBarcodeFormats() {
+      if (isScanningStoreQr) return ['qr_code'];
+      return allowAnyBarcodeOnce ? [...PRODUCT_BARCODE_FORMATS, 'itf', 'code_128'] : PRODUCT_BARCODE_FORMATS;
+    }
+
+    function createFormatDetectors() {
+      const detectors = new Map();
+      const getDetector = formats => {
+        const key = formats.join();
+        if (!detectors.has(key)) detectors.set(key, new window.BarcodeDetector({ formats }));
+        return detectors.get(key);
+      };
+      getDetector(PRODUCT_BARCODE_FORMATS);
+      return { detect: async input => getDetector(getActiveBarcodeFormats()).detect(input) };
+    }
+
     async function createNativeBarcodeDetector() {
       if (!('BarcodeDetector' in window) || typeof window.BarcodeDetector?.getSupportedFormats !== 'function') {
         console.info('[Camera] Native BarcodeDetector nav pieejams; izmantoju html5-qrcode fallback.');
@@ -4161,7 +4210,7 @@
           console.info(`[Camera] Native BarcodeDetector neatbalsta visus formātus (${missingFormats.join(', ')}); izmantoju html5-qrcode fallback.`);
           return null;
         }
-        return new window.BarcodeDetector({ formats: NATIVE_BARCODE_FORMATS });
+        return createFormatDetectors();
       } catch (error) {
         detectorCheck = null;
         console.warn('[Camera] Neizdevās sagatavot Native BarcodeDetector; izmantoju html5-qrcode fallback.', error);
@@ -4323,6 +4372,8 @@
         resetBarcodeFilter();
         return;
       }
+      // html5-qrcode fixes its formats when it starts. The restart clears the filter before its first wait.
+      if (cameraController.engine === 'fallback') void startCameraWithSelectedLens();
       allowAnyBarcodeOnce = true;
       pendingBarcodeConfirmation = null;
       barcodeFilterGeneration++;
@@ -4353,7 +4404,7 @@
       return numberSystem + expanded + code[7];
     }
 
-    function isAllowedCameraBarcode(code, format) {
+    function isValidBarcode(code, format) {
       if (format === 'ean_13') return /^\d{13}$/.test(code) && isValidGtinChecksum(code);
       if (format === 'ean_8') return /^\d{8}$/.test(code) && isValidGtinChecksum(code);
       if (format === 'upc_a') return /^\d{12}$/.test(code) && isValidGtinChecksum(code);
@@ -4361,35 +4412,83 @@
         const expanded = expandUpcEToUpcA(code);
         return expanded !== null && isValidGtinChecksum(expanded);
       }
-      if (!allowAnyBarcodeOnce) return false;
       if (format === 'itf') return /^\d{14}$/.test(code) && isValidGtinChecksum(code);
       return format === 'code_128' && code.length >= 4;
     }
 
-    function getCatalogEan(code, format, isCameraResult) {
-      return isCameraResult && format === 'upc_a' && !localCatalog.has(code) && localCatalog.has('0' + code)
-        ? '0' + code : code;
+    function isAllowedCameraBarcode(code, format) {
+      return (PRODUCT_BARCODE_FORMATS.includes(format) || allowAnyBarcodeOnce) && isValidBarcode(code, format);
     }
 
-    function confirmCameraBarcode(code, format, sequence, now, found) {
-      const isLogistics = format === 'itf' || format === 'code_128';
-      if (found && !isLogistics) {
-        pendingBarcodeConfirmation = null;
-        return true;
+    function detectBarcodeFormat(code) {
+      return [...PRODUCT_BARCODE_FORMATS, 'itf'].find(format => isValidBarcode(code, format)) || '';
+    }
+
+    // The only place where a code is cleaned and checked, for both decoders and for the keypad.
+    // Spaces are only a way to show a code; saved and sent codes never contain them.
+    function readBarcode(value, isCameraResult, format = '') {
+      const text = String(value ?? '');
+      const code = format === 'code_128' ? text : text.replace(/\s+/g, '');
+      if (isCameraResult) return isAllowedCameraBarcode(code, format) ? { code, format } : { error: 'Nederīgs nolasījums' };
+      if (!code) return { error: 'Ievadi svītrkodu.' };
+      const detected = detectBarcodeFormat(code);
+      // A code from the catalog is right by definition; shops also have short codes of their own.
+      if (detected || localCatalog.has(code)) return { code, format: detected };
+      if (!/^\d+$/.test(code)) return { error: 'Kodā drīkst būt tikai cipari.' };
+      if (![8, 12, 13, 14].includes(code.length)) {
+        return { error: `Nepareizs garums (${code.length}). Svītrkodā ir 13, 12 vai 8 cipari.` };
       }
+      if (code.length !== 13) {
+        return { error: `Kods ar ${code.length} cipariem nav derīgs. Pārbaudi, vai kāds cipars nav izlaists vai kļūdains.` };
+      }
+      return { error: 'Kontrolcipars neatbilst. Salīdzini katru ciparu ar iepakojumu.' };
+    }
+
+    // UPC-A is EAN-13 without its leading zero, and UPC-E is a shortened UPC-A. EAN-8 is never changed.
+    function getUpcA(code, format) {
+      if (format === 'upc_a') return code;
+      if (format === 'upc_e') return expandUpcEToUpcA(code) || '';
+      return format === 'ean_13' && code[0] === '0' ? code.slice(1) : '';
+    }
+
+    function getCatalogEan(code, format) {
+      if (localCatalog.has(code)) return code;
+      const upcA = getUpcA(code, format);
+      return (upcA && [upcA, `0${upcA}`].find(ean => localCatalog.has(ean))) || code;
+    }
+
+    // One blurred frame can give a wrong code with a valid check digit, so several frames in a row must agree.
+    // A frame without a code, another code or a pause starts the count again.
+    function confirmCameraBarcode(code, format, sequence, now, found) {
+      const upcA = getUpcA(code, format);
+      const key = upcA ? `0${upcA}` : `${format}:${code}`;
       const previous = pendingBarcodeConfirmation;
-      const windowMs = isLogistics ? 400 : 350;
-      if (!previous || previous.code !== code || previous.format !== format ||
-          previous.found !== found || now < previous.startedAt || now - previous.startedAt > windowMs) {
-        pendingBarcodeConfirmation = { code, format, found, sequence, startedAt: now, count: 1 };
+      if (!previous || previous.key !== key || now < previous.lastAt || now - previous.lastAt > SCAN_CONFIRM_WINDOW_MS) {
+        pendingBarcodeConfirmation = { key, sequence, lastAt: now, count: 1 };
         return false;
       }
       if (previous.sequence === sequence) return false;
       previous.sequence = sequence;
+      previous.lastAt = now;
       previous.count++;
-      if (previous.count < 2) return false;
+      // Short, rare and unknown codes are the usual misreads.
+      const needed = found && (format === 'ean_13' || format === 'upc_a') ? 2 : 3;
+      if (previous.count < needed) return false;
       pendingBarcodeConfirmation = null;
       return true;
+    }
+
+    // Two codes in one frame would keep cancelling each other, so only the one nearest to the scan line counts.
+    // A short code read inside a longer one is a part of it.
+    function pickFrameBarcode(results, input) {
+      const valid = results.filter(result => result.rawValue && !readBarcode(result.rawValue, true, result.format).error);
+      if (valid.length < 2 || valid.some(result => !result.boundingBox)) return valid[0] || null;
+      const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const whole = valid.filter(short => !valid.some(long => long.rawValue.length > short.rawValue.length &&
+        overlaps(short.boundingBox, long.boundingBox)));
+      const middle = (input.height || 0) / 2;
+      const distance = ({ boundingBox: box }) => Math.abs((box.top + box.bottom) / 2 - middle);
+      return whole.sort((a, b) => distance(a) - distance(b))[0];
     }
 
     function handleHtml5BarcodeDetected(generation, text, result) {
@@ -4565,9 +4664,11 @@
           const results = await cameraController.detector.detect(input);
           detectorFailures = 0;
           isDetectorProven = true;
-          for (const result of results) {
-            if (generation !== cameraController.generation || cameraController.paused || filterGeneration !== barcodeFilterGeneration) return;
-            if (!result.rawValue) continue;
+          if (generation !== cameraController.generation || cameraController.paused || filterGeneration !== barcodeFilterGeneration) return;
+          const result = isScanningStoreQr ? results.find(item => item.rawValue) : pickFrameBarcode(results, input);
+          if (!result) {
+            pendingBarcodeConfirmation = null;
+          } else {
             try { await onBarcodeDetected(result.rawValue, { source: 'camera', format: result.format, sequence }); }
             catch (error) { console.error('[Camera] Neizdevās apstrādāt svītrkodu.', error); }
           }
@@ -4605,9 +4706,9 @@
       showCameraError(error);
     }
 
-    // About 8 reads per second find a code; a code waiting for its second read is checked at full speed.
+    // About 8 reads per second find a code; a code waiting for its next read is checked at full speed.
     function getDetectionPause() {
-      const isFresh = pendingBarcodeConfirmation && Date.now() - pendingBarcodeConfirmation.startedAt <= 400;
+      const isFresh = pendingBarcodeConfirmation && Date.now() - pendingBarcodeConfirmation.lastAt <= SCAN_CONFIRM_WINDOW_MS;
       return isFresh || isScanningStoreQr ? 45 : 110;
     }
 
@@ -4703,22 +4804,15 @@
       document.getElementById('reader').replaceChildren(host);
       setupFallbackPreviewSizing();
       const scanner = new Html5Qrcode(host.id, {
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.ITF,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.QR_CODE
-        ],
+        formatsToSupport: getActiveBarcodeFormats().map(format => Html5QrcodeSupportedFormats[format.toUpperCase()]),
         useBarCodeDetectorIfSupported: false
       });
       html5QrScanner = scanner;
       fallbackHost = host;
       try {
         await scanner.start(getSelectedCameraConfig(), { fps: 24, disableFlip: true, qrbox: getHtml5QrScanBox },
-          (text, result) => handleHtml5BarcodeDetected(generation, text, result), () => {});
+          (text, result) => handleHtml5BarcodeDetected(generation, text, result),
+          () => { if (generation === cameraController.generation) pendingBarcodeConfirmation = null; });
       } catch (error) {
         await closeFallbackScanner(scanner, host);
         throw error;
@@ -5023,44 +5117,41 @@
       if (softRefreshLocked) return;
       const isCameraResult = options.source === 'camera';
       if (isCameraResult && isAppDialogOpen()) return;
+      const isManual = options.source === 'manual';
+      const reportedFormat = typeof options.format === 'string' ? options.format.toLowerCase() : '';
       if (isScanningStoreQr) {
-        await handleStoreQrCode(decodedText);
+        if (!isCameraResult || !reportedFormat || reportedFormat === 'qr_code') await handleStoreQrCode(decodedText);
         return;
       }
       if (isCameraResult && isAnyModalOpen()) return;
-      const format = typeof options.format === 'string' ? options.format.toLowerCase() : '';
-      const rawCode = String(decodedText || '');
-      if (!rawCode) return;
-      const cleanEan = isCameraResult && format === 'code_128' ? rawCode : rawCode.trim();
-      const urlCheck = cleanEan.trim();
+      if (pendingUnknownScan) return;
+      const urlCheck = String(decodedText || '').trim();
+      if (!urlCheck) return;
       if (parseStoreQrCode(urlCheck) || /^https?:\/\//i.test(urlCheck) || urlCheck.includes('#room=')) {
         if (isCameraResult) pendingBarcodeConfirmation = null;
         return;
       }
       if (isCameraResult) {
         if (allowAnyBarcodeOnce && Date.now() >= barcodeFilterExpiresAt) resetBarcodeFilter();
-        if (!format && !missingBarcodeFormatReported) {
+        if (!reportedFormat && !missingBarcodeFormatReported) {
           missingBarcodeFormatReported = true;
           console.warn('[Camera] Dekoders nenorādīja svītrkoda formātu; nolasījums ir noraidīts.');
         }
-        if (!isAllowedCameraBarcode(rawCode, format)) {
-          pendingBarcodeConfirmation = null;
-          return;
-        }
-        if (pendingBarcodeConfirmation &&
-            (pendingBarcodeConfirmation.code !== cleanEan || pendingBarcodeConfirmation.format !== format)) {
-          pendingBarcodeConfirmation = null;
-        }
       }
-      if (!cleanEan) return;
-      if (pendingUnknownLabelEan) return;
-      const catalogEan = getCatalogEan(cleanEan, format, isCameraResult);
+      const barcode = readBarcode(decodedText, isCameraResult, reportedFormat);
+      if (barcode.error) {
+        if (isCameraResult) pendingBarcodeConfirmation = null;
+        else appAlert('Kods nav derīgs', barcode.error);
+        return;
+      }
+      const { code: cleanEan, format } = barcode;
+      const catalogEan = getCatalogEan(cleanEan, format);
       const item = localCatalog.get(catalogEan);
       const now = Date.now();
       const isPriceCheck = !isDeviceApproved || appMode === 'pricecheck';
       if (!isPriceCheck) {
         lastPriceCheckCode = '';
-      } else if (cleanEan === lastPriceCheckCode) {
+      } else if (!isManual && cleanEan === lastPriceCheckCode) {
         const stillVisible = now - lastPriceCheckSeenAt < 1500;
         if (stillVisible) {
           lastPriceCheckSeenAt = now;
@@ -5068,8 +5159,11 @@
         }
         lastPriceCheckCode = '';
       }
-      if (isScanCooldown) return;
-      if (cleanEan === lastScannedCode && (now - lastScannedTime < 2400)) return;
+      // The pause between scans is for the camera; a code typed by hand is always meant.
+      if (!isManual) {
+        if (isScanCooldown) return;
+        if (cleanEan === lastScannedCode && (now - lastScannedTime < 2400)) return;
+      }
       if (isCameraResult) {
         if (!confirmCameraBarcode(cleanEan, format, options.sequence, now, Boolean(item))) return;
         if (allowAnyBarcodeOnce) resetBarcodeFilter();
@@ -5078,8 +5172,14 @@
       // Only a new scan counts as activity: a code left in view must not keep the camera on.
       if (cleanEan !== lastScannedCode) resetActivityTimer();
       dismissScanToast();
-      const name = item ? item.nosaukums : 'Nezināma prece';
-      const basePriceEur = item && item.cena ? parseFloat(item.cena).toFixed(2) : '0.00';
+      const { name, price: basePriceEur } = getScanItemInfo(item);
+
+      const isListedLabel = !isPriceCheck && appMode === 'labels' &&
+        recentScansMemory.some(s => s.ean === cleanEan && s.mode === 'labels');
+      if (!item && !isListedLabel) {
+        openUnknownCodeDialog(cleanEan, format, isManual, isPriceCheck ? 'pricecheck' : appMode);
+        return;
+      }
 
       triggerScanFlash();
 
@@ -5089,9 +5189,9 @@
         lastScannedTime = now;
         lastPriceCheckCode = cleanEan;
         lastPriceCheckSeenAt = now;
-        playAudioTone(item ? 'success' : 'warning');
+        playAudioTone('success');
         triggerHaptic('short');
-        showScanToast(item ? name : `⚠️ ${name}`, cleanEan, basePriceEur, null, 0, getPhoneStockDisplayText(item, 'pricecheck'), Boolean(item));
+        showScanToast(name, cleanEan, basePriceEur, null, 0, getPhoneStockDisplayText(item, 'pricecheck'), true);
         setTimeout(() => { isScanCooldown = false; }, 1400);
         return;
       }
@@ -5101,30 +5201,11 @@
         lastScannedCode = cleanEan;
         lastScannedTime = now;
 
-        const isAlreadyInLabels = recentScansMemory.some(s => s.ean === cleanEan && s.mode === 'labels');
-        if (isAlreadyInLabels) {
+        if (isListedLabel) {
           playAudioTone('warning');
           triggerHaptic('warning');
           showScanToast('⚠️ Prece jau ir cenu zīmēs', cleanEan, basePriceEur, null, 2200, getPhoneStockDisplayText(item, 'labels'));
           setTimeout(() => { isScanCooldown = false; }, 1400);
-          return;
-        }
-
-        if (!item && !hasCurrentCatalogForRoom()) {
-          playAudioTone('warning');
-          triggerHaptic('warning');
-          showScanToast('⚠️ Preču bāze nav pieejama', cleanEan, '—', null, 2200, 'Skenējums nav saglabāts');
-          setTimeout(() => { isScanCooldown = false; }, 1400);
-          if (!isCameraRunning) await startCameraWithSelectedLens();
-          return;
-        }
-
-        if (!item) {
-          pendingUnknownLabelEan = cleanEan;
-          document.getElementById('unknownLabelConfirmEan').textContent = cleanEan;
-          document.getElementById('unknownLabelConfirmError').classList.add('hidden');
-          pauseCamera();
-          document.getElementById('unknownLabelConfirmModal').classList.remove('hidden');
           return;
         }
 
@@ -5144,28 +5225,21 @@
 
       if (appMode === 'repricing') {
         isScanCooldown = true;
-        playAudioTone(item ? 'success' : 'warning');
-        triggerHaptic(item ? 'short' : 'warning');
-        await openQtyModalVariantsB(cleanEan, name, basePriceEur, !item, 'price', catalogEan);
+        playAudioTone('success');
+        triggerHaptic('short');
+        await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'price', catalogEan);
         return;
       }
 
       isScanCooldown = true;
-      if (item) {
-        playAudioTone('success');
-        triggerHaptic('short');
-        await openQtyModalVariantsB(cleanEan, item.nosaukums, basePriceEur, false, 'qty', catalogEan);
-      } else {
-        playAudioTone('warning');
-        triggerHaptic('warning');
-        await openQtyModalVariantsB(cleanEan, 'Nezināma prece', '0.00', true, 'qty');
-      }
+      playAudioTone('success');
+      triggerHaptic('short');
+      await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'qty', catalogEan);
     }
 
     async function saveLabelScan(ean, item) {
       const now = Date.now();
-      const name = item ? item.nosaukums : 'Nezināma prece';
-      const basePriceEur = item && item.cena ? parseFloat(item.cena).toFixed(2) : '0.00';
+      const { name, price: basePriceEur } = getScanItemInfo(item);
       const record = {
         id: 'lbl_' + now + '_' + Math.random().toString(36).substring(2, 6),
         deviceId: getDeviceId(),
@@ -5195,88 +5269,119 @@
       setTimeout(() => { isScanCooldown = false; }, 1400);
     }
 
-    async function restoreCameraAfterUnknownLabelConfirmation() {
+    function getScanItemInfo(item) {
+      return {
+        name: item ? item.nosaukums : 'Nezināma prece',
+        price: item && item.cena ? parseFloat(item.cena).toFixed(2) : '0.00'
+      };
+    }
+
+    function isCatalogLoaded() {
+      return localCatalog.size > 0 && catalogDisplayRoomId === getRoomId();
+    }
+
+    // Nothing is saved and no other dialog opens for a code outside the catalog until the worker has compared it.
+    // It is asked every time: the next unknown code can be a misread too.
+    function openUnknownCodeDialog(code, format, isManual, mode) {
+      pendingUnknownScan = { code, format, isManual, mode, roomId: getRoomId() };
+      pendingBarcodeConfirmation = null;
+      const hasCatalog = isCatalogLoaded();
+      const isLabel = mode === 'labels';
+      const show = (id, visible) => document.getElementById(id).classList.toggle('hidden', !visible);
+      document.getElementById('unknownCodeTitle').textContent = hasCatalog ? 'Kods nav atrasts bāzē' : 'Preču bāze nav ielādēta';
+      document.getElementById('unknownCodeMessage').textContent = hasCatalog
+        ? 'Kods var būt nolasīts nepareizi, vai arī prece vēl nav bāzē. Salīdzini ciparus ar iepakojumu.'
+        : 'Tālrunī nav šī veikala preču bāzes, tāpēc nevar pārbaudīt, vai prece ir zināma.';
+      fillScanCode(document.getElementById('unknownCodeValue'), code);
+      document.getElementById('unknownCodeFormat').textContent = BARCODE_FORMAT_LABELS[format] || 'Kods';
+      show('unknownCodeShortWarning', format !== 'ean_13');
+      show('unknownCodeLabelNote', hasCatalog && isLabel);
+      show('unknownCodeError', false);
+      document.getElementById('unknownCodeRetryBtn').textContent = isManual ? 'Labot kodu' : 'Skenēt vēlreiz';
+      // Price check saves nothing, and a price label without a catalog would be only a guess.
+      show('unknownCodeAddBtn', mode !== 'pricecheck' && (hasCatalog || !isLabel));
+      show('unknownCodeSearchBtn', localCatalog.size > 0);
+      setDialogMode('unknownCodeModal', mode);
+      // A camera that keeps its stream continues at once after the answer.
+      if (isCameraRunning) pauseCamera();
+      document.getElementById('unknownCodeModal').classList.remove('hidden');
+      playAudioTone('unknown');
+      triggerHaptic('unknown');
+    }
+
+    function closeUnknownCodeDialog() {
+      const scan = pendingUnknownScan;
+      pendingUnknownScan = null;
+      document.getElementById('unknownCodeModal').classList.add('hidden');
+      pendingBarcodeConfirmation = null;
+      isScanCooldown = false;
+      lastScannedCode = '';
+      lastScannedTime = 0;
+      lastPriceCheckCode = '';
+      return scan;
+    }
+
+    async function restoreCameraAfterUnknownCode() {
       clearCameraSleep();
-      if (isCameraRunning) {
-        await resumeCamera();
+      resetActivityTimer();
+      if (isCameraRunning) await resumeCamera();
+      else {
+        document.getElementById('cameraPausedOverlay').classList.add('hidden');
+        await startCameraWithSelectedLens();
+      }
+    }
+
+    async function cancelUnknownCode() {
+      if (!pendingUnknownScan || isSavingUnknownLabel) return;
+      closeUnknownCodeDialog();
+      await restoreCameraAfterUnknownCode();
+    }
+
+    async function retryUnknownCode() {
+      if (!pendingUnknownScan?.isManual) return cancelUnknownCode();
+      if (isSavingUnknownLabel) return;
+      await openManualEanModal(closeUnknownCodeDialog().code);
+    }
+
+    async function searchUnknownCodeByName() {
+      if (!pendingUnknownScan || isSavingUnknownLabel) return;
+      closeUnknownCodeDialog();
+      await openCatalogSearchModal();
+    }
+
+    async function addUnknownCode() {
+      const scan = pendingUnknownScan;
+      if (!scan || isSavingUnknownLabel) return;
+      // The right to scan, the mode or the shop may have changed while the question was open.
+      if (!isDeviceApproved || appMode !== scan.mode || getRoomId() !== scan.roomId) return cancelUnknownCode();
+      const catalogEan = getCatalogEan(scan.code, scan.format);
+      const item = localCatalog.get(catalogEan) || null;
+      if (scan.mode !== 'labels') {
+        closeUnknownCodeDialog();
+        isScanCooldown = true;
+        const { name, price } = getScanItemInfo(item);
+        await openQtyModalVariantsB(scan.code, name, price, !item, scan.mode === 'repricing' ? 'price' : 'qty', catalogEan);
         return;
       }
-      document.getElementById('cameraPausedOverlay').classList.add('hidden');
-      await startCameraWithSelectedLens();
-    }
-
-    async function cancelUnknownLabelEanConfirmation() {
-      if (isSavingUnknownLabelEan) return;
-      const ean = pendingUnknownLabelEan;
-      pendingUnknownLabelEan = '';
-      document.getElementById('unknownLabelConfirmModal').classList.add('hidden');
-      document.getElementById('unknownLabelConfirmError').classList.add('hidden');
-      isScanCooldown = false;
-      if (ean) {
-        lastScannedCode = ean;
-        lastScannedTime = Date.now();
-      }
-      resetActivityTimer();
-      await restoreCameraAfterUnknownLabelConfirmation();
-    }
-
-    async function confirmUnknownLabelEan() {
-      if (!pendingUnknownLabelEan || isSavingUnknownLabelEan) return;
-      const ean = pendingUnknownLabelEan;
-      const confirmButton = document.getElementById('unknownLabelConfirmBtn');
-      const cancelButton = document.getElementById('unknownLabelConfirmCancelBtn');
-      const errorMessage = document.getElementById('unknownLabelConfirmError');
-      isSavingUnknownLabelEan = true;
-      confirmButton.disabled = true;
-      cancelButton.disabled = true;
+      if (recentScansMemory.some(entry => entry.ean === scan.code && entry.mode === 'labels')) return cancelUnknownCode();
+      const buttons = document.querySelectorAll('#unknownCodeModal button');
+      const errorMessage = document.getElementById('unknownCodeError');
+      isSavingUnknownLabel = true;
+      buttons.forEach(button => { button.disabled = true; });
       errorMessage.classList.add('hidden');
-
       try {
-        const item = localCatalog.get(ean) || null;
-        if (!item && !hasCurrentCatalogForRoom()) {
-          pendingUnknownLabelEan = '';
-          document.getElementById('unknownLabelConfirmModal').classList.add('hidden');
-          isScanCooldown = true;
-          lastScannedCode = ean;
-          lastScannedTime = Date.now();
-          playAudioTone('warning');
-          triggerHaptic('warning');
-          showScanToast('⚠️ Preču bāze nav pieejama', ean, '—', null, 2200, 'Skenējums nav saglabāts');
-          setTimeout(() => { isScanCooldown = false; }, 1400);
-          resetActivityTimer();
-          await restoreCameraAfterUnknownLabelConfirmation();
-          return;
-        }
-
-        if (recentScansMemory.some(scan => scan.ean === ean && scan.mode === 'labels')) {
-          pendingUnknownLabelEan = '';
-          document.getElementById('unknownLabelConfirmModal').classList.add('hidden');
-          isScanCooldown = true;
-          lastScannedCode = ean;
-          lastScannedTime = Date.now();
-          playAudioTone('warning');
-          triggerHaptic('warning');
-          showScanToast('⚠️ Prece jau ir cenu zīmēs', ean, item?.cena || '0.00', null, 2200, getPhoneStockDisplayText(item, 'labels'));
-          setTimeout(() => { isScanCooldown = false; }, 1400);
-          resetActivityTimer();
-          await restoreCameraAfterUnknownLabelConfirmation();
-          return;
-        }
-
-        await saveLabelScan(ean, item);
-        pendingUnknownLabelEan = '';
-        document.getElementById('unknownLabelConfirmModal').classList.add('hidden');
-        resetActivityTimer();
-        await restoreCameraAfterUnknownLabelConfirmation();
+        await saveLabelScan(scan.code, item);
+        pendingUnknownScan = null;
+        document.getElementById('unknownCodeModal').classList.add('hidden');
+        await restoreCameraAfterUnknownCode();
       } catch (error) {
         if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
         console.error('Neizdevās saglabāt cenu zīmes skenējumu.', error);
         errorMessage.textContent = 'Neizdevās saglabāt cenu zīmi. Mēģini vēlreiz.';
         errorMessage.classList.remove('hidden');
       } finally {
-        isSavingUnknownLabelEan = false;
-        confirmButton.disabled = false;
-        cancelButton.disabled = false;
+        isSavingUnknownLabel = false;
+        buttons.forEach(button => { button.disabled = false; });
       }
     }
 
@@ -5309,6 +5414,147 @@
       document.getElementById('toastScanStock')?.classList.add('hidden');
     }
 
+    const SEARCH_PAGE_SIZE = 50;
+    const SEARCH_DEBOUNCE_MS = 100;
+    const SEARCH_INDEX_CHUNK = 4000;
+    const isWordChar = char => char !== undefined && /[\p{L}\p{N}]/u.test(char);
+
+    function normalizeSearchText(value) {
+      return String(value ?? '').toLowerCase().replace(/(\d),(?=\d)/g, '$1.').replace(/\s+/g, ' ').trim();
+    }
+
+    // Without diacritics, so "abols" finds "ābols" and the other way round.
+    function foldSearchText(text) {
+      return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function createSearchEntry(ean, name, source) {
+      const exact = normalizeSearchText(name);
+      const text = foldSearchText(exact);
+      // "350 ml" and "350ml" are the same size.
+      return { ean: String(ean ?? ''), code: String(ean ?? '').toLowerCase(), exact, text, sizes: text.replace(/(\d) (?=\p{L})/gu, '$1'), source };
+    }
+
+    // Results for the query, best first; entries of the same rank keep their order.
+    // 0 the code or its end, 1 the name starts with it, 2 a whole word, 3 any part of the name or the code.
+    function searchEntries(entries, query) {
+      const exactQuery = normalizeSearchText(query);
+      const words = foldSearchText(exactQuery).split(' ').filter(Boolean);
+      const exactWords = exactQuery.split(' ').filter(Boolean);
+      const digits = /^[\d ]+$/.test(exactQuery) ? exactQuery.replace(/ /g, '') : '';
+      const ranks = Array.from({ length: 9 }, () => []);
+      const isWholeWord = (text, word) => {
+        for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
+          if (!isWordChar(text[at - 1]) && !isWordChar(text[at + word.length])) return true;
+        }
+        return false;
+      };
+      for (const entry of entries) {
+        if (digits && entry.ean.endsWith(digits)) {
+          ranks[entry.ean === digits ? 0 : 1].push(entry);
+          continue;
+        }
+        const isInName = words.every(word => entry.text.includes(word) || entry.sizes.includes(word) ||
+          (!digits && /^\d+$/.test(word) && entry.ean.includes(word)));
+        if (!isInName) {
+          if (entry.code.includes(digits || exactQuery)) ranks[8].push(entry);
+          continue;
+        }
+        const rank = words.some(word => entry.text.startsWith(word)) ? 2
+          : words.every(word => isWholeWord(entry.text, word) || isWholeWord(entry.sizes, word)) ? 4 : 6;
+        const isExact = exactWords.every(word => entry.exact.includes(word));
+        ranks[isExact ? rank : rank + 1].push(entry);
+      }
+      return ranks.flat();
+    }
+
+    function isSearchable(query) {
+      return query.replace(/\s/g, '').length >= 2;
+    }
+
+    function getSearchHint(query, emptyText) {
+      return query.trim() ? 'Ierakstiet vēl vismaz 1 burtu vai ciparu' : emptyText;
+    }
+
+    function showSearchMessage(container, text) {
+      const message = document.createElement('p');
+      message.className = 'text-center text-sm text-ink-mute py-10';
+      message.textContent = text;
+      container.replaceChildren(message);
+    }
+
+    function getSearchSummary(total, shown, one, many) {
+      const isOne = total % 10 === 1 && total % 100 !== 11;
+      return (isOne ? one : many).replace('#', total) + (shown < total ? ` · rāda ${shown}` : '');
+    }
+
+    // Shows one page; "Rādīt vairāk" adds the next one below without moving the list.
+    function renderSearchResults(container, matches, createRow, countLabels, limit = SEARCH_PAGE_SIZE) {
+      const summary = document.createElement('p');
+      summary.className = 'search-summary text-sm font-medium text-ink-soft';
+      summary.setAttribute('role', 'status');
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'search-more w-full min-h-11 text-sm font-semibold text-action';
+      more.textContent = 'Rādīt vairāk';
+      container.replaceChildren(summary, more);
+      let shown = 0;
+      const showUpTo = count => {
+        const rows = matches.slice(shown, count).map(createRow);
+        shown += rows.length;
+        more.before(...rows);
+        summary.textContent = getSearchSummary(matches.length, shown, ...countLabels);
+        more.classList.toggle('hidden', shown >= matches.length);
+        container.dataset.shown = String(shown);
+        return rows;
+      };
+      more.onclick = () => {
+        const rows = showUpTo(shown + SEARCH_PAGE_SIZE);
+        (rows[0]?.querySelector('button') || rows[0])?.focus({ preventScroll: true });
+      };
+      showUpTo(limit);
+    }
+
+    // The catalog prepared for searching. It keeps names and codes only; prices are always read from localCatalog.
+    let catalogSearchIndex = null;
+    let catalogSearchIndexBuild = null;
+    let catalogSearchVersion = 0;
+    let catalogSearchSequence = 0;
+    let searchDebounceTimer = null;
+
+    function onCatalogContentChanged(areNamesChanged = true) {
+      if (areNamesChanged) {
+        catalogSearchVersion++;
+        catalogSearchIndex = null;
+        catalogSearchIndexBuild = null;
+      }
+      if (document.getElementById('catalogSearchModal').classList.contains('hidden')) return;
+      const { shown } = document.getElementById('catalogSearchResults').dataset;
+      void performCatalogSearch(document.getElementById('catalogSearchInput').value, Number(shown) || SEARCH_PAGE_SIZE);
+    }
+
+    // Built in parts, so typing and the keyboard stay smooth on a slow phone.
+    async function buildCatalogSearchIndex() {
+      const version = catalogSearchVersion;
+      const entries = [];
+      for (const [ean, item] of localCatalog) {
+        entries.push(createSearchEntry(ean, item.nosaukums));
+        if (entries.length % SEARCH_INDEX_CHUNK === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          if (version !== catalogSearchVersion) return getCatalogSearchIndex();
+        }
+      }
+      entries.sort((a, b) => a.text < b.text ? -1 : a.text > b.text ? 1 : 0);
+      catalogSearchIndex = entries;
+      return entries;
+    }
+
+    function getCatalogSearchIndex() {
+      if (catalogSearchIndex) return Promise.resolve(catalogSearchIndex);
+      catalogSearchIndexBuild ??= buildCatalogSearchIndex();
+      return catalogSearchIndexBuild;
+    }
+
     async function openCatalogSearchModal() {
       await stopCameraSafely();
       setDialogMode('catalogSearchModal', appMode);
@@ -5316,93 +5562,109 @@
       dialog.classList.remove('hidden');
       const input = document.getElementById('catalogSearchInput');
       input.value = '';
-      document.getElementById('catalogSearchResults').innerHTML = `<p class="text-center text-xs text-ink-mute py-10">Ierakstiet nosaukumu vai kodu meklēšanai</p>`;
+      void performCatalogSearch('');
       focusDialogInputLater(dialog, input);
+      void getCatalogSearchIndex();
+    }
+
+    function hideCatalogSearchModal() {
+      clearTimeout(searchDebounceTimer);
+      catalogSearchSequence++;
+      document.getElementById('catalogSearchModal').classList.add('hidden');
     }
 
     function closeCatalogSearchModal() {
-      document.getElementById('catalogSearchModal').classList.add('hidden');
+      hideCatalogSearchModal();
       isScanCooldown = false;
       resetActivityTimer();
       startCameraWithSelectedLens();
     }
 
-    let searchDebounceTimer = null;
-    function onCatalogSearchType(val) {
+    function onCatalogSearchType(value) {
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => { performCatalogSearch(val.trim().toLowerCase()); }, 150);
+      searchDebounceTimer = setTimeout(() => { void performCatalogSearch(value); }, SEARCH_DEBOUNCE_MS);
     }
 
-    function performCatalogSearch(q) {
-      const resultsContainer = document.getElementById('catalogSearchResults');
-      if (!q || q.length < 2) {
-        resultsContainer.innerHTML = `<p class="text-center text-xs text-ink-mute py-10">Ierakstiet vismaz 2 burtus</p>`;
-        return;
-      }
-      const matches = [];
-      for (const item of localCatalog.values()) {
-        if (item.nosaukums.toLowerCase().includes(q) || item.ean.includes(q)) {
-          matches.push(item);
-          if (matches.length >= 25) break;
+    async function performCatalogSearch(query, limit = SEARCH_PAGE_SIZE) {
+      const sequence = ++catalogSearchSequence;
+      const container = document.getElementById('catalogSearchResults');
+      delete container.dataset.shown;
+      if (!localCatalog.size) return showSearchMessage(container, 'Preču bāze nav ielādēta');
+      if (!isSearchable(query)) return showSearchMessage(container, getSearchHint(query, 'Ierakstiet nosaukumu vai kodu meklēšanai'));
+      const index = await getCatalogSearchIndex();
+      // An answer to an older query must not replace a newer one.
+      if (sequence !== catalogSearchSequence) return;
+      const matches = searchEntries(index, query);
+      if (!matches.length) return showSearchMessage(container, 'Nekas netika atrasts');
+      renderSearchResults(container, matches, createCatalogSearchRow, ['Atrasta # prece', 'Atrastas # preces'], limit);
+    }
+
+    function createCatalogSearchRow({ ean }) {
+      const getItem = () => {
+        const item = localCatalog.get(ean);
+        return { name: item?.nosaukums || '', price: item?.cena ? parseFloat(item.cena).toFixed(2) : '0.00', item };
+      };
+      const { name, price } = getItem();
+      const row = document.createElement('div');
+      row.className = 'py-2 pl-1 pr-1 active:bg-raised flex items-center justify-between gap-3 cursor-pointer transition';
+      row.onclick = () => {
+        const current = getItem();
+        if (!current.item) return;
+        hideCatalogSearchModal();
+        if (!isDeviceApproved || appMode === 'pricecheck') {
+          playAudioTone('success');
+          triggerHaptic('short');
+          showScanToast(current.name, ean, current.price, null, 1400, null, true);
+          isScanCooldown = false;
+          resetActivityTimer();
+          startCameraWithSelectedLens();
+          return;
         }
-      }
-      if (matches.length === 0) {
-        resultsContainer.innerHTML = `<p class="text-center text-xs text-ink-mute py-10">Nekas netika atrasts</p>`;
-        return;
-      }
-
-      resultsContainer.innerHTML = '';
-      matches.forEach(it => {
-        const priceEur = it.cena ? parseFloat(it.cena).toFixed(2) : '0.00';
-        const div = document.createElement('div');
-        div.className = "py-2 pl-1 pr-1 active:bg-raised flex items-center justify-between gap-3 cursor-pointer transition";
-        div.onclick = () => {
-          document.getElementById('catalogSearchModal').classList.add('hidden');
-          if (!isDeviceApproved || appMode === 'pricecheck') {
-            playAudioTone('success');
-            triggerHaptic('short');
-            showScanToast(it.nosaukums, it.ean, priceEur, null, 1400, null, true);
-            isScanCooldown = false;
-            resetActivityTimer();
-            startCameraWithSelectedLens();
-            return;
-          }
-          const initStep = (appMode === 'repricing') ? 'price' : 'qty';
-          openQtyModalVariantsB(it.ean, it.nosaukums, priceEur, false, initStep);
-        };
-        div.innerHTML = `
-          <div class="min-w-0 flex-1">
-            <p class="catalog-name line-clamp-2 text-sm font-medium text-ink"></p>
-            <p class="catalog-code text-xs font-mono text-ink-mute mt-0.5"></p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="px-2.5 py-1 rounded-xl text-ink font-mono font-semibold text-xs">${priceEur} €</span>
-            <button type="button" class="catalog-barcode h-11 w-11 rounded-xl bg-raised active:scale-95 text-ink text-xs font-mono flex items-center justify-center border border-line" title="Rādīt svītrkodu ekrānā" aria-label="Rādīt svītrkodu ekrānā">
-              ${appIcon('barcode')}
-            </button>
-          </div>
-        `;
-        div.querySelector('.catalog-name').textContent = it.nosaukums;
-        fillScanCode(div.querySelector('.catalog-code'), it.ean);
-        div.querySelector('.catalog-barcode').onclick = event => {
-          event.stopPropagation();
-          showBarcodeModal(it.ean, encodeURIComponent(it.nosaukums), priceEur);
-        };
-        resultsContainer.appendChild(div);
-      });
+        openQtyModalVariantsB(ean, current.name, current.price, false, appMode === 'repricing' ? 'price' : 'qty');
+      };
+      row.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <p class="catalog-name line-clamp-2 text-sm font-medium text-ink"></p>
+          <p class="catalog-code text-xs font-mono text-ink-mute mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="px-2.5 py-1 rounded-xl text-ink font-mono font-semibold text-xs">${price} €</span>
+          <button type="button" class="catalog-barcode h-11 w-11 rounded-xl bg-raised active:scale-95 text-ink text-xs font-mono flex items-center justify-center border border-line" title="Rādīt svītrkodu ekrānā" aria-label="Rādīt svītrkodu ekrānā">
+            ${appIcon('barcode')}
+          </button>
+        </div>
+      `;
+      row.querySelector('.catalog-name').textContent = name;
+      fillScanCode(row.querySelector('.catalog-code'), ean);
+      row.querySelector('.catalog-barcode').onclick = event => {
+        event.stopPropagation();
+        showBarcodeModal(ean, encodeURIComponent(name), price);
+      };
+      return row;
     }
 
-    async function openManualEanModal() {
+    function setManualEan(value) {
+      manualEanValue = value;
+      document.getElementById('manualEanDisplay').value = value;
+      showManualEanError('');
+    }
+
+    function showManualEanError(message) {
+      const element = document.getElementById('manualEanError');
+      element.textContent = message;
+      element.classList.toggle('hidden', !message);
+    }
+
+    async function openManualEanModal(code = '') {
       await stopCameraSafely();
       setDialogMode('manualEanModal', appMode);
-      manualEanValue = "";
-      document.getElementById('manualEanDisplay').value = "";
+      setManualEan(code);
       document.getElementById('manualEanModal').classList.remove('hidden');
     }
 
     function closeManualEanModal() {
       document.getElementById('manualEanModal').classList.add('hidden');
-      manualEanValue = "";
+      setManualEan('');
       isScanCooldown = false;
       resetActivityTimer();
       startCameraWithSelectedLens();
@@ -5410,26 +5672,30 @@
 
     function pressEanDigit(d) {
       if (manualEanValue.length >= 16) return;
-      manualEanValue += d;
-      document.getElementById('manualEanDisplay').value = manualEanValue;
+      setManualEan(manualEanValue + d);
     }
 
     function backspaceEanInput() {
-      manualEanValue = manualEanValue.slice(0, -1);
-      document.getElementById('manualEanDisplay').value = manualEanValue;
+      setManualEan(manualEanValue.slice(0, -1));
     }
 
     function clearEanInput() {
-      manualEanValue = "";
-      document.getElementById('manualEanDisplay').value = "";
+      setManualEan('');
     }
 
-    function confirmManualEanSearch() {
-      const code = manualEanValue.trim();
-      if (!code) { appAlert('Ievadiet svītrkodu'); return; }
+    async function confirmManualEanSearch() {
+      const { code, error } = readBarcode(manualEanValue, false);
+      if (error) {
+        showManualEanError(error);
+        playAudioTone('warning');
+        triggerHaptic('warning');
+        return;
+      }
       document.getElementById('manualEanModal').classList.add('hidden');
-      lastPriceCheckCode = '';
-      onBarcodeDetected(code);
+      setManualEan('');
+      await onBarcodeDetected(code, { source: 'manual' });
+      // Modes that open no dialog continue scanning.
+      if (!isCameraRunning && !isAnyModalOpen()) await startCameraWithSelectedLens();
     }
 
     async function openQtyModalVariantsB(ean, name, basePrice, isUnknown, initialStep = 'qty', catalogEan = ean) {
@@ -5570,11 +5836,14 @@
 
     function onNativePhotoCaptured(event) {
       const file = event.target.files?.[0];
-      if (!file) return;
+      const scan = activeScanData;
+      if (!file || !scan) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
+          // The scan was cancelled while the picture was loading; it must not stick to the next item.
+          if (activeScanData !== scan) return;
           const maxDim = 1280;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -5649,6 +5918,9 @@
       activeScanData = null;
       currentScanPhotos = [];
       isScanCooldown = false;
+      // The saved item is usually still in front of the camera.
+      lastScannedCode = scanData.ean;
+      lastScannedTime = Date.now();
       updateSyncQueueBadge();
       resetActivityTimer();
 
@@ -5662,8 +5934,7 @@
 
     function isScanMissingFromCatalog(scan) {
       const ean = String(scan.ean || '');
-      return localCatalog.size > 0 && catalogDisplayRoomId === getRoomId() && !localCatalog.has(ean) &&
-        !(/^\d{12}$/.test(ean) && isValidGtinChecksum(ean) && localCatalog.has(`0${ean}`));
+      return isCatalogLoaded() && !localCatalog.has(getCatalogEan(ean, detectBarcodeFormat(ean)));
     }
 
     // Price before the worker's change, saved with the scan, so a later catalog price does not affect it.
@@ -5681,11 +5952,10 @@
     // The last digits are what a worker compares with the shelf label, so they stand out.
     function fillScanCode(element, ean) {
       const code = String(ean || '');
-      const text = /^\d{13}$/.test(code) ? `${code[0]} ${code.slice(1, 7)} ${code.slice(7)}` : code;
-      if (!/^\d{8,14}$/.test(code)) { element.textContent = text; return; }
+      if (!/^\d{8,14}$/.test(code)) { element.textContent = code; return; }
       const tail = document.createElement('b');
-      tail.textContent = text.slice(-4);
-      element.replaceChildren(text.slice(0, -4), tail);
+      tail.textContent = code.slice(-4);
+      element.replaceChildren(code.slice(0, -4), tail);
     }
 
     function renderRecentScans() {
@@ -5760,7 +6030,8 @@
         const roomId = getRoomId();
         scanHistorySearchEntries = allScans
           .filter(scan => scan.mode === 'inventory' && (!scan.storeRoomId || scan.storeRoomId === roomId))
-          .sort((a, b) => b.timestamp - a.timestamp);
+          .sort((a, b) => b.timestamp - a.timestamp)
+          .map(scan => createSearchEntry(scan.ean, scan.name, scan));
         results.textContent = scanHistorySearchEntries.length
           ? 'Ierakstiet vismaz 2 burtus vai ciparus, lai atrastu skenējumu.'
           : 'Šim veikalam šajā tālrunī nav saglabātu inventūras skenējumu.';
@@ -5783,70 +6054,52 @@
 
     function renderScanHistorySearchResults(query) {
       const results = document.getElementById('scanHistorySearchResults');
-      const searchTerm = query.trim().toLocaleLowerCase('lv-LV');
-      results.replaceChildren();
-      if (searchTerm.length < 2) {
-        const prompt = document.createElement('p');
-        prompt.className = 'text-center text-xs text-ink-mute py-8';
-        prompt.textContent = 'Ierakstiet vismaz 2 burtus vai ciparus, lai atrastu skenējumu.';
-        results.appendChild(prompt);
+      if (!isSearchable(query)) {
+        showSearchMessage(results, getSearchHint(query, 'Ierakstiet vismaz 2 burtus vai ciparus, lai atrastu skenējumu.'));
         return;
       }
-
-      const matches = scanHistorySearchEntries.filter(scan =>
-        String(scan.name || '').toLocaleLowerCase('lv-LV').includes(searchTerm) ||
-        String(scan.ean || '').includes(searchTerm)
-      );
+      const matches = searchEntries(scanHistorySearchEntries, query).map(entry => entry.source);
       if (!matches.length) {
-        const empty = document.createElement('p');
-        empty.className = 'text-center text-xs text-ink-mute py-8';
-        empty.textContent = 'Skenējumi nav atrasti.';
-        results.appendChild(empty);
+        showSearchMessage(results, 'Skenējumi nav atrasti.');
         return;
       }
+      renderSearchResults(results, matches, createScanHistoryRow, ['Atrasts # skenējums', 'Atrasti # skenējumi']);
+    }
 
-      matches.slice(0, 100).forEach(scan => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'w-full px-1 py-3 text-left active:bg-raised transition flex items-center justify-between gap-3';
-        const details = document.createElement('span');
-        details.className = 'min-w-0';
-        const name = document.createElement('span');
-        name.className = 'line-clamp-2 text-sm font-medium leading-tight text-ink';
-        name.textContent = scan.name || 'Nezināma prece';
-        const metadata = document.createElement('span');
-        metadata.className = 'block mt-0.5 text-xs font-mono text-ink-mute';
-        const code = document.createElement('span');
-        code.className = 'scan-code whitespace-nowrap';
-        fillScanCode(code, scan.ean || 'Bez koda');
-        metadata.append(code, ` · ${new Date(scan.timestamp).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`);
-        details.append(name, metadata);
-        const quantity = document.createElement('span');
-        quantity.className = 'scan-qty shrink-0 whitespace-nowrap font-mono text-ink';
-        quantity.innerHTML = getQuantityHtml(scan.qty);
-        const missing = isScanMissingFromCatalog(scan);
-        if (missing) {
-          const badge = document.createElement('span');
-          badge.className = 'shrink-0 whitespace-nowrap rounded bg-warn-tint/15 px-1.5 py-0.5 text-xs font-semibold text-warn';
-          badge.textContent = 'Nav bāzē';
-          button.append(details, badge, quantity);
-        } else {
-          button.append(details, quantity);
-        }
-        button.setAttribute('aria-label', `${scan.name || 'Prece'}, pašreizējais daudzums ${scan.qty}. ${missing ? 'Nav bāzē. ' : ''}Atvērt labošanai.`);
-        button.onclick = async () => {
-          document.getElementById('scanHistorySearchModal').classList.add('hidden');
-          await openEditModal(scan.id);
-        };
-        results.appendChild(button);
-      });
-
-      if (matches.length > 100) {
-        const limitNotice = document.createElement('p');
-        limitNotice.className = 'px-3 py-2 text-center text-xs text-ink-mute';
-        limitNotice.textContent = `Rādītas pirmās 100 no ${matches.length} atrastajām precēm. Precizējiet meklējumu.`;
-        results.appendChild(limitNotice);
+    function createScanHistoryRow(scan) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'w-full px-1 py-3 text-left active:bg-raised transition flex items-center justify-between gap-3';
+      const details = document.createElement('span');
+      details.className = 'min-w-0';
+      const name = document.createElement('span');
+      name.className = 'line-clamp-2 text-sm font-medium leading-tight text-ink';
+      name.textContent = scan.name || 'Nezināma prece';
+      const metadata = document.createElement('span');
+      metadata.className = 'block mt-0.5 text-xs font-mono text-ink-mute';
+      const code = document.createElement('span');
+      code.className = 'scan-code whitespace-nowrap';
+      fillScanCode(code, scan.ean || 'Bez koda');
+      metadata.append(code, ` · ${new Date(scan.timestamp).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`);
+      details.append(name, metadata);
+      const quantity = document.createElement('span');
+      quantity.className = 'scan-qty shrink-0 whitespace-nowrap font-mono text-ink';
+      quantity.innerHTML = getQuantityHtml(scan.qty);
+      const missing = isScanMissingFromCatalog(scan);
+      if (missing) {
+        const badge = document.createElement('span');
+        badge.className = 'shrink-0 whitespace-nowrap rounded bg-warn-tint/15 px-1.5 py-0.5 text-xs font-semibold text-warn';
+        badge.textContent = 'Nav bāzē';
+        button.append(details, badge, quantity);
+      } else {
+        button.append(details, quantity);
       }
+      button.setAttribute('aria-label', `${scan.name || 'Prece'}, pašreizējais daudzums ${scan.qty}. ${missing ? 'Nav bāzē. ' : ''}Atvērt labošanai.`);
+      button.onclick = async () => {
+        document.getElementById('scanHistorySearchModal').classList.add('hidden');
+        await openEditModal(scan.id);
+      };
+      return button;
     }
 
     // NOVĒRSTS DAUDZUMA LABOŠANAS BUG: PAREIZI RĀDA GAB / KG, NEVIS €!
@@ -6103,9 +6356,9 @@
     }
 
     function hasUnfinishedRefreshInput() {
-      return Boolean(activeScanData || currentEditScanId || manualEanValue || pendingUnknownLabelEan ||
+      return Boolean(activeScanData || currentEditScanId || manualEanValue || pendingUnknownScan ||
         isScanningStoreQr || isProcessingStoreQr || currentScanPhotos.length ||
-        ['settingsModal', 'workerLoginModal', 'storeSetupModal', 'qtyModal', 'editModal', 'manualEanModal', 'unknownLabelConfirmModal', 'missingScanModal']
+        ['settingsModal', 'workerLoginModal', 'storeSetupModal', 'qtyModal', 'editModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal']
           .some(id => !document.getElementById(id).classList.contains('hidden')));
     }
 
@@ -6172,6 +6425,7 @@
           tx.onabort = () => reject(tx.error || new Error('Preču bāzes dzēšana tika pārtraukta.'));
         });
         localCatalog.clear();
+        onCatalogContentChanged();
         activeCatalogSyncMetadata = null;
         localStorage.removeItem(getCatalogSyncSummaryKey(roomId));
         updateCatalogStatsUI();
@@ -6187,7 +6441,7 @@
     }
 
     onBarcodeDetected = trackPersistence(onBarcodeDetected, { ignoreWhenLocked: true });
-    confirmUnknownLabelEan = trackPersistence(confirmUnknownLabelEan, { ignoreWhenLocked: true });
+    addUnknownCode = trackPersistence(addUnknownCode, { ignoreWhenLocked: true });
     confirmScan = trackPersistence(confirmScan, { ignoreWhenLocked: true });
     saveCurrentEditScan = trackPersistence(saveCurrentEditScan, { ignoreWhenLocked: true, notify: true });
     deleteCurrentEditScan = askBefore(() => {
@@ -6258,7 +6512,9 @@
         const isHidden = dialog.classList.contains('hidden');
         if (wasHidden && !isHidden) {
           dialogReturnFocus.set(dialog, document.activeElement);
-          if (getTopDialog() === dialog) getDialogFocusableElements(dialog)[0]?.focus({ preventScroll: true });
+          if (getTopDialog() === dialog) {
+            (dialog.querySelector('[data-autofocus]') || getDialogFocusableElements(dialog)[0])?.focus({ preventScroll: true });
+          }
         } else if (!wasHidden && isHidden) {
           const returnTarget = dialogReturnFocus.get(dialog);
           const topDialog = getTopDialog();
@@ -6307,7 +6563,7 @@
         ['scanHistorySearchModal', closeScanHistorySearch],
         ['barcodeDisplayModal', closeBarcodeModal],
         ['manualEanModal', closeManualEanModal],
-        ['unknownLabelConfirmModal', cancelUnknownLabelEanConfirmation],
+        ['unknownCodeModal', cancelUnknownCode],
         ['missingScanModal', closeMissingScanModal],
         ['qtyModal', cancelScan],
         ['editModal', closeEditModal]
@@ -6322,8 +6578,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.66';
-    const APP_UPDATE_SUMMARY = 'V2.66 — Vienotas krāsas: darbības ir zilas, dzēšana sarkana, cenas maiņa oranža. Labošanas logā «Dzēst» tagad ir augšā.';
+    const APP_UPDATE_VERSION = '2.67';
+    const APP_UPDATE_SUMMARY = 'V2.67 — Precīzāka skenēšana, jautājums pirms nezināmas preces pievienošanas un labāka preču meklēšana.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
