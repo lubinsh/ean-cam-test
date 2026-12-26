@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ean-skeneris-shell-v2.68';
+const CACHE_NAME = 'ean-skeneris-shell-v2.69';
 const APP_SHELL = new URL('./index.html', self.registration.scope).href;
 const APP_ASSETS = [
   './index.html',

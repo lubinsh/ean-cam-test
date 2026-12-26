@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.68</title>
+  <title>EAN Skeneris Pro V2.69</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -4511,6 +4511,11 @@
       }).catch(error => console.error('[Camera] Neizdevās apstrādāt svītrkodu.', error));
     }
 
+    // iPadOS reports itself as a Mac with a touch screen.
+    function isIpad() {
+      return isIosDevice() && !/iPhone|iPod/.test(navigator.userAgent);
+    }
+
     function isIosDevice() {
       return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
@@ -4660,9 +4665,10 @@
         const caps = track?.getCapabilities ? track.getCapabilities() : {};
         const advanced = [];
         if (caps.focusMode?.includes('continuous')) advanced.push({ focusMode: 'continuous' });
-        if (isIosDevice() && caps.zoom?.max >= 1.5) {
-          advanced.push({ zoom: Math.min(1.5, caps.zoom.max) });
-        }
+        // An iPhone cannot focus as close as a barcode needs, so it is held farther away and zoomed in.
+        // The wide camera window of an iPad already enlarges the picture.
+        const zoom = isIpad() ? 1 : 1.5;
+        if (isIosDevice() && caps.zoom?.min <= zoom && caps.zoom.max >= zoom) advanced.push({ zoom });
         if (advanced.length && track?.applyConstraints) {
           // New constraints replace the old ones: without the size, the picture could change its size after the start.
           const { width, height, frameRate } = videoConstraints;
@@ -6615,8 +6621,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.68';
-    const APP_UPDATE_SUMMARY = 'V2.68 — Kodi ar sākuma nulli tiek saglabāti pilnībā, un salabots kameras attēls iPad un iPhone.';
+    const APP_UPDATE_VERSION = '2.69';
+    const APP_UPDATE_SUMMARY = 'V2.69 — iPad kamera vairs nav pietuvināta: kameras logā redzams plašāks skats.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
