@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.64</title>
+  <title>EAN Skeneris Pro V2.65</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -62,6 +62,9 @@
       const dark = choice === 'auto' ? systemDarkTheme.matches : choice === 'dark';
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.querySelector('meta[name="theme-color"]').content = dark ? '#0e0f12' : '#ffffff';
+      document.querySelectorAll('[data-theme-choice]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.themeChoice === document.documentElement.dataset.theme));
+      });
     }
     function setAppTheme(choice) {
       localStorage.setItem('ean_scanner_theme', choice);
@@ -69,7 +72,7 @@
     }
     systemDarkTheme.addEventListener?.('change', applyAppTheme);
     applyAppTheme();
-    // The accent follows the mode; set here too, so the first paint already has the right colour.
+    // The mode colour is set here too, so the first paint already has the right one.
     document.documentElement.dataset.appMode = localStorage.getItem('ean_app_mode') || 'inventory';
   </script>
 
@@ -91,16 +94,21 @@
             'ink': 'rgb(var(--ink) / <alpha-value>)',
             'ink-soft': 'rgb(var(--ink-soft) / <alpha-value>)',
             'ink-mute': 'rgb(var(--ink-mute) / <alpha-value>)',
-            'accent': 'rgb(var(--accent) / <alpha-value>)',
-            'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
-            'save': 'rgb(var(--save) / <alpha-value>)',
+            'action': 'rgb(var(--action) / <alpha-value>)',
+            'on-action': 'rgb(var(--on-action) / <alpha-value>)',
             'ok': 'rgb(var(--ok) / <alpha-value>)',
             'warn': 'rgb(var(--warn) / <alpha-value>)',
             'bad': 'rgb(var(--bad) / <alpha-value>)',
-            'info': 'rgb(var(--info) / <alpha-value>)',
             'warn-tint': 'rgb(var(--warn-tint) / <alpha-value>)',
             line: 'var(--line)',
             scrim: 'var(--scrim)'
+          },
+          // Text needs more contrast than a fill, so text-* uses the readable shade of the same colour.
+          textColor: {
+            'action': 'rgb(var(--action-text) / <alpha-value>)',
+            'ok': 'rgb(var(--ok-text) / <alpha-value>)',
+            'warn': 'rgb(var(--warn-text) / <alpha-value>)',
+            'bad': 'rgb(var(--bad-text) / <alpha-value>)'
           },
           fontFamily: {
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -125,15 +133,15 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 
   <style>
-    /* Krāsas saskaņotas ar Admin paneli; katrs režīms ar --mode iekrāso savu cilni. */
-    :root { color-scheme: light; --canvas: 236 238 241; --surface: 252 252 253; --raised: 240 241 244; --field: 255 255 255; --ink: 15 23 42; --ink-soft: 51 65 85; --ink-mute: 82 96 117; --accent: 29 78 216; --on-accent: 255 255 255; --save: 4 120 87; --ok: 4 104 74; --warn: 146 64 14; --bad: 176 24 63; --info: 3 105 161; --line: rgba(99, 108, 121, .28); --scrim: rgba(15, 23, 42, .5); --labels: 67 56 202; --warn-tint: 245 158 11; }
-    :root[data-theme="dark"] { color-scheme: dark; --canvas: 9 10 13; --surface: 20 22 28; --raised: 32 35 43; --field: 13 15 19; --ink: 241 245 249; --ink-soft: 195 202 213; --ink-mute: 148 163 184; --accent: 147 197 253; --on-accent: 11 18 32; --save: 4 120 87; --ok: 110 231 183; --warn: 229 192 123; --bad: 253 164 175; --info: 125 211 252; --line: rgba(255, 255, 255, .11); --scrim: rgba(0, 0, 0, .72); --labels: 165 180 252; --warn-tint: 229 192 123; }
+    /* Pamata krāsas; darbību, statusu un režīmu krāsas ir blokā «iOS stils». */
+    :root { color-scheme: light; --canvas: 236 238 241; --surface: 252 252 253; --raised: 240 241 244; --field: 255 255 255; --ink: 15 23 42; --ink-soft: 51 65 85; --ink-mute: 82 96 117; --line: rgba(99, 108, 121, .28); --scrim: rgba(15, 23, 42, .5); --warn-tint: 245 158 11; }
+    :root[data-theme="dark"] { color-scheme: dark; --canvas: 9 10 13; --surface: 20 22 28; --raised: 32 35 43; --field: 13 15 19; --ink: 241 245 249; --ink-soft: 195 202 213; --ink-mute: 148 163 184; --line: rgba(255, 255, 255, .11); --scrim: rgba(0, 0, 0, .72); --warn-tint: 229 192 123; }
     html { background: rgb(var(--canvas)); color: rgb(var(--ink)); }
-    ::selection { background: rgb(var(--accent) / .25); }
+    ::selection { background: rgb(var(--action) / .25); }
     .ico { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #cameraBoxContainer { background-clip: padding-box; }
     button[aria-label] > .ico:only-child { display: block; margin: auto; }
-    .tile { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .625rem; background: rgb(var(--accent) / .12); color: rgb(var(--accent)); }
+    .tile { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .625rem; background: rgb(var(--action) / .12); color: rgb(var(--action)); }
     .hbtn, .act { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: .75rem; background: rgb(var(--raised)); color: rgb(var(--ink-soft)); transition: background-color .15s, color .15s, transform .15s; }
     .hbtn { width: 44px; height: 44px; }
     .hbtn:active, .act:active { transform: scale(.96); }
@@ -142,25 +150,20 @@
     body:has(#cameraSleepOverlay:not(.hidden)) #cameraPowerBtn { border-color: var(--line); background: rgb(var(--raised)); color: rgb(var(--ink-soft)); }
     .hbtn.is-lit, .act.is-lit { border-color: #f59e0b; background: #fbbf24; color: #1c1300; }
     .act { min-height: 48px; gap: .5rem; padding: 0 .5rem; background: rgb(var(--surface)); color: rgb(var(--ink)); font-size: .875rem; font-weight: 600; }
-    .act > .ico { color: rgb(var(--accent)); }
+    .act > .ico { color: rgb(var(--action)); }
     .act:disabled { opacity: .55; }
-    .act:focus-visible, .mode-tab:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+    .act:focus-visible, .mode-tab:focus-visible { outline: 2px solid rgb(var(--action)); outline-offset: 2px; }
     .mode-tab { position: relative; display: flex; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid transparent; border-radius: .75rem; color: rgb(var(--ink-soft)); font-size: .75rem; line-height: 1rem; font-weight: 500; white-space: nowrap; transition: background-color .15s, color .15s; }
-    .mode-tab[data-mode="inventory"] { --mode: var(--ok); }
-    .mode-tab[data-mode="labels"] { --mode: var(--labels); }
-    .mode-tab[data-mode="repricing"] { --mode: var(--warn); }
-    .mode-tab[data-mode="pricecheck"] { --mode: var(--info); }
     .mode-tab[aria-pressed="true"] { border-color: rgb(var(--mode)); background: linear-gradient(rgb(var(--mode) / .1), rgb(var(--mode) / .1)), rgb(var(--surface)); color: rgb(var(--mode)); font-weight: 600; }
     .mode-lock { position: absolute; top: 4px; right: 6px; }
     @media (max-width: 359px) { .mode-tab { font-size: .6875rem; } .act { gap: .375rem; } }
     .chip { flex: none; white-space: nowrap; border-radius: .375rem; padding: 0 .375rem; font-size: .75rem; line-height: 1.125rem; font-weight: 600; }
-    .chip-warn { background: rgb(var(--warn-tint) / .18); color: rgb(var(--warn)); }
-    .chip-bad { background: rgb(var(--bad) / .12); color: rgb(var(--bad)); }
+    .chip-warn { background: rgb(var(--warn-tint) / .18); color: rgb(var(--warn-text)); }
+    .chip-bad { background: rgb(var(--bad) / .12); color: rgb(var(--bad-text)); }
     .switch { position: relative; flex: none; width: 48px; height: 28px; appearance: none; -webkit-appearance: none; border-radius: 999px; background: #7b8696; cursor: pointer; transition: background-color .15s; }
     .switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
-    .switch:checked { background: rgb(var(--save)); }
     .switch:checked::before { transform: translateX(20px); }
-    .switch:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+    .switch:focus-visible { outline: 2px solid rgb(var(--action)); outline-offset: 2px; }
     .sheet-actions { position: sticky; bottom: -.875rem; margin-bottom: -.875rem !important; padding: .375rem 0 .875rem; background: rgb(var(--surface)); }
     #scanHistorySearchResults:not(:has(*)) { padding: 2rem 0; text-align: center; font-size: .875rem; color: rgb(var(--ink-mute)); }
     #toastScanOverlay { background: #047857; color: #fff; }
@@ -178,10 +181,11 @@
       100% { transform: translateY(calc(100% - 3px)); opacity: 1; }
     }
     .scanner-laser-line {
-      position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #10b981;
-      box-shadow: 0 0 16px 4px rgba(16, 185, 129, 0.95);
+      position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgb(var(--mode-cam));
+      box-shadow: 0 0 16px 4px rgb(var(--mode-cam) / .95);
       transition: background-color 0.3s ease, box-shadow 0.3s ease;
     }
+    .reticle-corner { border-color: rgb(var(--mode-cam)); }
     #reader video { object-fit: cover !important; border-radius: 1rem; width: 100% !important; height: 100% !important; }
     #reader.html5-camera video { object-fit: fill !important; }
     /* html5-qrcode zīmē savu balto rāmi; darbinieks redz tikai lietotnes rāmi. */
@@ -191,7 +195,7 @@
     #cameraBoxContainer.store-qr-mode { height: auto; aspect-ratio: 4 / 3; }
     #cameraReticle { left: 5% !important; right: 5% !important; top: 17.5% !important; bottom: 17.5% !important; border: 0 !important; padding: 0 !important; }
     .numbtn { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
-    .numbtn:active { transform: scale(0.95); background-color: rgb(var(--accent) / .2); }
+    .numbtn:active { transform: scale(0.95); background-color: rgb(var(--action) / .2); }
     .smooth-scroll-list { -webkit-overflow-scrolling: touch; contain: content; }
     html {
       --visual-viewport-left: 0px;
@@ -265,7 +269,7 @@
     }
 
     @keyframes scanFlashGPU {
-      0% { box-shadow: inset 0 0 0 4px var(--flash-color, #10b981), 0 0 25px var(--flash-glow, rgba(16, 185, 129, 0.85)); }
+      0% { box-shadow: inset 0 0 0 4px rgb(var(--mode-cam)), 0 0 25px rgb(var(--mode-cam) / .85); }
       100% { box-shadow: inset 0 0 0 0 transparent, 0 0 0 transparent; }
     }
     .scan-flash {
@@ -311,15 +315,21 @@
       display: none !important;
     }
     /* === iOS stils: tikai izskats, pārklāj augstāk esošos pamata stilus un krāsas. === */
-    html:root { --canvas: 255 255 255; --surface: 255 255 255; --raised: 238 238 242; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --accent: 0 98 214; --on-accent: 255 255 255; --save: 0 98 214; --ok: 26 115 48; --warn: 154 72 0; --bad: 200 0 24; --info: 0 98 214; --labels: 0 98 214; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .24); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); --accent-strong: 0 84 188; }
-    html:root[data-theme="dark"] { --canvas: 14 15 18; --surface: 14 15 18; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --accent: 100 176 255; --on-accent: 0 20 46; --save: 0 98 214; --ok: 75 217 110; --warn: 255 179 64; --bad: 255 125 118; --info: 100 176 255; --labels: 100 176 255; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); --accent-strong: 120 188 255; }
-    /* Režīma krāsa: zaļa inventūrai, violeta cenu zīmēm, oranža pārcenošanai; cenu pārbaudei paliek zilā. */
-    html:root[data-app-mode="inventory"] { --accent: 0 110 60; --accent-strong: 0 94 51; --save: 0 110 60; }
-    html:root[data-app-mode="labels"] { --accent: 112 60 190; --accent-strong: 96 48 168; --save: 112 60 190; }
-    html:root[data-app-mode="repricing"] { --accent: 162 74 0; --accent-strong: 140 63 0; --save: 162 74 0; }
-    html:root[data-theme="dark"][data-app-mode="inventory"] { --accent: 75 217 110; --accent-strong: 110 228 140; --on-accent: 0 32 14; }
-    html:root[data-theme="dark"][data-app-mode="labels"] { --accent: 199 166 255; --accent-strong: 212 186 255; --on-accent: 32 10 62; }
-    html:root[data-theme="dark"][data-app-mode="repricing"] { --accent: 255 179 64; --accent-strong: 255 194 102; --on-accent: 46 22 0; }
+    html:root { --canvas: 255 255 255; --surface: 255 255 255; --raised: 238 238 242; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .24); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); }
+    html:root[data-theme="dark"] { --canvas: 14 15 18; --surface: 14 15 18; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); }
+    /* Katrai krāsai viena loma. --action: darbības un fokuss; --ok: statuss; --warn: brīdinājums un mainīta cena;
+       --bad: dzēšana un kļūdas. Pildījumam ir pati krāsa, tekstam tās lasāmākais tonis (-text). */
+    html:root { --action: 37 99 235; --on-action: 255 255 255; --action-text: 29 78 216; --ok: 21 128 61; --ok-text: 22 101 52; --warn: 180 83 9; --on-warn: 255 255 255; --warn-text: 154 72 0; --bad: 220 38 38; --bad-text: 185 28 28; }
+    html:root[data-theme="dark"] { --action: 59 130 246; --on-action: 0 10 28; --action-text: 125 180 255; --ok: 34 197 94; --ok-text: 74 222 128; --warn: 245 158 11; --on-warn: 28 19 0; --warn-text: 251 191 36; --bad: 239 68 68; --bad-text: 252 150 150; }
+    /* Režīma krāsa: tikai aktīvajai cilnei, loga birkai un kameras rāmim. --mode-cam ir virs video, tāpēc vienāda abās tēmās. */
+    html:root, [data-mode="inventory"] { --mode: 15 118 110; --mode-text: 17 94 89; --mode-cam: 45 212 191; }
+    html:root[data-app-mode="labels"], [data-mode="labels"] { --mode: 37 99 235; --mode-text: 29 78 216; --mode-cam: 59 130 246; }
+    html:root[data-app-mode="repricing"], [data-mode="repricing"] { --mode: 180 83 9; --mode-text: 146 64 14; --mode-cam: 245 158 11; }
+    html:root[data-app-mode="pricecheck"], [data-mode="pricecheck"] { --mode: 71 85 105; --mode-text: 51 65 85; --mode-cam: 148 163 184; }
+    html[data-theme="dark"] [data-mode="inventory"] { --mode: 45 212 191; --mode-text: 94 234 212; }
+    html[data-theme="dark"] [data-mode="labels"] { --mode: 59 130 246; --mode-text: 125 180 255; }
+    html[data-theme="dark"] [data-mode="repricing"] { --mode: 245 158 11; --mode-text: 251 191 36; }
+    html[data-theme="dark"] [data-mode="pricecheck"] { --mode: 148 163 184; --mode-text: 203 213 225; }
     html body { font-family: -apple-system, 'SF Pro Text', Inter, Roboto, sans-serif; letter-spacing: -.01em; }
     html body .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 
@@ -358,11 +368,11 @@
     html body main > div.grid { gap: 0; border: solid var(--line); border-width: 1px 0; }
     .act { border: 0; border-radius: 0; font-size: .9375rem; }
     .act + .act { border-left: 1px solid var(--line); }
-    .act:active { background: rgb(var(--accent) / .12); transform: none; }
+    .act:active { background: rgb(var(--action) / .12); transform: none; }
 
-    /* Saraksts: no malas līdz malai, virsraksts režīma krāsas tonī */
+    /* Saraksts: no malas līdz malai */
     html body main > div:last-child { border: 0; border-radius: 0; background: none; }
-    html body main > div:last-child > div:first-child { border: 0; border-bottom: 1px solid var(--line); padding: 1px 6px 1px 14px; background: rgb(var(--accent) / .07); }
+    html body main > div:last-child > div:first-child { border: 0; border-bottom: 1px solid var(--line); padding: 1px 6px 1px 14px; background: rgb(var(--raised) / .55); }
     html body #listTitleLabel { font-size: .9375rem; line-height: 1.25rem; font-weight: 700; }
     html body #recentScansList { background: rgb(var(--surface)); }
     #recentScansList > *, #catalogSearchResults > *, #scanHistorySearchResults > * { border: 0 !important; }
@@ -373,7 +383,7 @@
     .scan-code > b, .catalog-code > b { font-weight: 600; color: rgb(var(--ink-soft)); }
     html body #recentScansList .scan-value, .scan-qty { font-size: 1.1875rem; line-height: 1.25rem; font-weight: 700; }
     html body #recentScansList .scan-value.is-price { font-size: 1.0625rem; font-weight: 600; }
-    html body #recentScansList .scan-value.is-changed { color: rgb(var(--warn)); }
+    html body #recentScansList .scan-value.is-changed { color: rgb(var(--warn-text)); }
     .scan-euro, .scan-unit { font-size: .8125rem; font-weight: 500; color: rgb(var(--ink-mute)); }
     /* A weight must not be mistaken for a count of pieces. */
     .scan-unit.is-kg { font-weight: 700; color: rgb(var(--ink)); }
@@ -384,8 +394,9 @@
     #iosTabBar { border-top: 1px solid var(--line); padding: .25rem 6px max(.375rem, calc(env(safe-area-inset-bottom, 0px) - .5rem)); }
     html body #modesContainer { gap: 4px; border: 0; border-radius: 0; background: none; padding: 0; }
     .mode-tab { min-height: 52px; border: 0; border-radius: .875rem; color: rgb(var(--ink-soft)); }
-    .mode-tab[aria-pressed="true"] { background: rgb(var(--accent) / .13); color: rgb(var(--accent-strong)); }
-    .mode-tab[aria-pressed="true"] > .ico { fill: rgb(var(--accent) / .22); }
+    .mode-tab[aria-pressed="true"] { background: rgb(var(--mode) / .14); color: rgb(var(--mode-text)); }
+    .mode-tab[aria-pressed="true"] > .ico { color: rgb(var(--mode)); fill: rgb(var(--mode) / .22); }
+    .mode-chip { flex: none; border-radius: 999px; padding: 0 .5rem; background: rgb(var(--mode) / .14); color: rgb(var(--mode-text)); font-size: .75rem; line-height: 1.375rem; font-weight: 600; white-space: nowrap; }
     .mode-lock { top: 6px; right: 18px; }
 
     /* Lapas no apakšas */
@@ -408,12 +419,16 @@
     .sheet-actions { bottom: calc(var(--pb) * -1); margin-bottom: calc(var(--pb) * -1) !important; padding-bottom: var(--pb); background: rgb(var(--sheet)); }
     html body .sheet-actions button { min-height: 52px; font-size: 1.0625rem; }
 
+    html body [role="dialog"] button:focus-visible { outline: 2px solid rgb(var(--action)); outline-offset: 2px; }
+
     /* Ciparu taustiņi */
     html body [role="dialog"] button.numbtn { min-height: 52px; border: 0; border-radius: 1rem; background: rgb(var(--cell)); color: rgb(var(--ink)); font-size: 1.625rem; font-weight: 400; }
     html body [role="dialog"] button.numbtn:active { background: rgb(var(--raised)); transform: none; }
-    html body [role="dialog"] button.numbtn.text-bad { color: rgb(var(--bad)); }
+    html body [role="dialog"] button.numbtn.text-bad { color: rgb(var(--bad-text)); }
+    /* A plain dot this small looked like an empty key. */
+    html body [role="dialog"] button.numbtn.is-decimal { padding: 0 0 .875rem; font-size: 2.75rem; line-height: 0; font-weight: 700; }
     html body #keypadDisplay, html body #editKeypadDisplay, html body #manualEanDisplay { color: rgb(var(--ink)); }
-    html body #qtyPresetsBar button { background: rgb(var(--accent) / .1); color: rgb(var(--accent-strong)); font-size: 1rem; }
+    html body #qtyPresetsBar button { background: rgb(var(--action) / .1); color: rgb(var(--action-text)); font-size: 1rem; }
 
     /* Iestatījumi: grupētas rindas */
     #settingsModal h3 + p, #settingsModal .w-10 { display: none; }
@@ -423,14 +438,14 @@
     #settingsModal .text-sm > div:first-child > div { display: flex; align-items: center; gap: 1rem; min-height: 52px; margin: 0; padding-right: 1rem; }
     #settingsModal .text-sm > div:first-child > div + div { border-top: 1px solid var(--line); }
     html body #settingsModal label.block { flex: none; margin: 0; font-size: 1.0625rem; font-weight: 400; color: rgb(var(--ink)); }
-    html body #settingsModal #settingDeviceId:focus { box-shadow: none; color: rgb(var(--accent)); caret-color: rgb(var(--accent)); }
+    html body #settingsModal #settingDeviceId:focus { box-shadow: none; color: rgb(var(--action-text)); caret-color: rgb(var(--action)); }
     html body #settingsModal .text-sm > div:first-child input { flex: 1; min-width: 0; padding: 0; text-align: right; font-size: 1.0625rem; color: rgb(var(--ink-soft)); }
     .setting-label { flex: none; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink)); }
     .setting-value { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: right; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--ink-soft)); }
     .setting-pick { display: flex; align-items: center; gap: 1rem; min-height: 52px; }
     #settingsModal .text-sm > div:nth-child(2) { padding: 0 1rem; }
     #cameraSelectHint { margin: 0; padding-bottom: .75rem; }
-    html body [role="dialog"] .pick-btn { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: .375rem; min-width: 0; min-height: 44px; border-radius: .75rem; text-align: right; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--accent)); }
+    html body [role="dialog"] .pick-btn { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: .375rem; min-width: 0; min-height: 44px; border-radius: .75rem; text-align: right; font-size: 1.0625rem; line-height: 1.375rem; color: rgb(var(--action-text)); }
     .pick-btn > span { min-width: 0; overflow-wrap: anywhere; }
     .pick-btn > .ico { flex: none; width: 16px; height: 16px; color: rgb(var(--ink-mute)); }
     .pick-btn:active { opacity: .6; }
@@ -442,13 +457,16 @@
     html body #settingsModal label.flex + label.flex { margin-top: 0; border-radius: 0; }
     html body #settingsModal label.flex + div.flex { margin-top: 0; border-radius: 0 0 1.25rem 1.25rem; }
     html body #settingsModal label.flex + label.flex, html body #settingsModal label.flex + div.flex { background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-position: 1rem 0; background-size: 100% 1px; }
+    .theme-switch { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--fill); }
+    html body [role="dialog"] .theme-switch button { min-width: 76px; padding: 0 .875rem; font-size: 1rem; color: rgb(var(--ink)); }
+    html body [role="dialog"] .theme-switch button[aria-pressed="true"] { background: rgb(var(--cell)); box-shadow: inset 0 0 0 2px rgb(var(--action)); font-weight: 600; color: rgb(var(--action-text)); }
     #settingsModal .text-sm > div:last-child { border: 0; padding-top: .25rem; }
+    #settingsModal .danger-zone { margin: 1rem 0 .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
     html body #settingsModal .text-sm > div:last-child button { min-height: 50px; background: rgb(var(--cell)); font-size: 1.0625rem; font-weight: 400; }
-    html body #settingsModal #cameraFindBtn { margin: .25rem 0 .5rem; background: rgb(var(--accent) / .1); color: rgb(var(--accent-strong)); font-size: 1rem; }
+    html body #settingsModal #cameraFindBtn { margin: .25rem 0 .5rem; background: rgb(var(--action) / .1); color: rgb(var(--action-text)); font-size: 1rem; }
     .switch { width: 52px; height: 32px; }
     .switch::before { width: 26px; height: 26px; }
-    .switch:checked { background: #248a3d; }
-    html[data-theme="dark"] .switch:checked { background: #30a14e; }
+    .switch:checked { background: rgb(var(--ok)); }
     .switch:not(:checked) { background: #8e8e93; }
 
     /* Izvēles saraksts un lietotnes jautājumi */
@@ -458,9 +476,9 @@
     .pick-list button > span { min-width: 0; overflow-wrap: anywhere; }
     .pick-list button + button { border-top: 1px solid var(--line); }
     .pick-list button:active { background: var(--fill); }
-    .pick-list button > .ico { flex: none; width: 20px; height: 20px; color: rgb(var(--accent)); }
+    .pick-list button > .ico { flex: none; width: 20px; height: 20px; color: rgb(var(--action)); }
     .pick-list button[aria-pressed="false"] > .ico { visibility: hidden; }
-    .pick-btn:focus-visible, .pick-list button:focus-visible, .app-dialog button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+    .pick-btn:focus-visible, .pick-list button:focus-visible, .theme-switch button:focus-visible, .app-dialog button:focus-visible { outline: 2px solid rgb(var(--action)); outline-offset: -2px; }
     #appDialog { z-index: 110; padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, var(--visual-viewport-safe-bottom)); }
     .app-dialog { width: 100%; max-width: 20rem; max-height: 100%; overflow-y: auto; padding: 1.5rem 1rem 1rem; border-radius: 1.75rem; background: rgb(var(--sheet)); text-align: center; }
     .app-dialog h3 { padding: 0 .5rem; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; color: rgb(var(--ink)); overflow-wrap: anywhere; }
@@ -468,17 +486,18 @@
     .app-dialog-actions { display: flex; gap: .5rem; margin-top: 1.25rem; }
     .app-dialog-actions button { flex: 1; min-height: 48px; border-radius: 999px; font-size: 1.0625rem; font-weight: 600; touch-action: manipulation; }
     #appDialogCancel { background: var(--fill); color: rgb(var(--ink)); }
-    #appDialogOk { background: rgb(var(--save)); color: #fff; }
-    #appDialogOk.is-danger { background: #c80018; }
+    #appDialogOk { background: rgb(var(--action)); color: rgb(var(--on-action)); }
+    #appDialogOk.is-danger { background: #dc2626; color: #fff; }
     .app-dialog-actions button:active { opacity: .7; }
 
-    /* Darbības ir režīma krāsā (--accent); skenējuma statusam paliek --ok, --warn un --bad. */
     html body #modalItemPrice, html body #catalogSearchResults .shrink-0 > span { padding: 0; border: 0; background: none; color: rgb(var(--ink)); }
     html body #catalogSearchResults .shrink-0 > span { font-size: .9375rem; }
     html body #catalogSearchResults .catalog-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
     html body #catalogSearchResults .catalog-code { font-size: .75rem; }
-    html body #pendingApprovalModal button.w-full, html body #installBannerAction { border-color: transparent; background: rgb(var(--save)); color: #fff; }
-    html body #workerLoginModal .w-16 { background: rgb(var(--accent) / .12); color: rgb(var(--accent)); }
+    html body #pendingApprovalModal button.w-full, html body #installBannerAction { border-color: transparent; background: rgb(var(--action)); color: rgb(var(--on-action)); }
+    /* Vienīgā «Saglabāt» poga, kas nav zila: tā maina veikala cenu. */
+    html body #editModal[data-mode="repricing"] #editSaveBtn { background: rgb(var(--warn)); color: rgb(var(--on-warn)); }
+    html body #workerLoginModal .w-16 { background: rgb(var(--action) / .12); color: rgb(var(--action)); }
     #scanHistorySearchResults:not(:has(*)) { padding: 1.25rem 1rem; }
     html body [role="dialog"] input::placeholder { color: rgb(var(--ink-mute)); opacity: 1; }
     #cameraBoxContainer:has(> #cameraSleepOverlay:not(.hidden)), #cameraBoxContainer:has(> #cameraManualOverlay:not(.hidden)) { background-color: rgb(var(--surface)); }
@@ -515,7 +534,7 @@
       html body .sheet-actions button { min-height: 48px; }
       html body #qtyModal > div { padding-top: .75rem; }
       html body #qtyModal > div > * + * { margin-top: .375rem; }
-      html body #qtyModal > div > div:first-child { padding: .5rem .75rem; }
+      html body #qtyModal > div > div:nth-child(2) { padding: .5rem .75rem; }
       html body #qtyModal div:has(> div > #keypadDisplay) { padding-block: .25rem; }
       html body #unknownItemBlock { padding: .5rem; }
       html body #unknownItemBlock > * + * { margin-top: .375rem; }
@@ -553,16 +572,16 @@
     <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></symbol>
   </svg>
-  <aside id="appUpdatePrompt" class="hidden fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-lg rounded-xl border border-ok/30 bg-surface p-4 shadow-xl sm:inset-x-4 sm:bottom-4" role="status" aria-live="polite" aria-labelledby="appUpdateTitle">
+  <aside id="appUpdatePrompt" class="hidden fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-lg rounded-xl border border-line bg-surface p-4 shadow-xl sm:inset-x-4 sm:bottom-4" role="status" aria-live="polite" aria-labelledby="appUpdateTitle">
     <div class="flex items-start gap-3">
       <span class="tile"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-download"></use></svg></span>
       <div class="min-w-0 flex-1">
         <p id="appUpdateTitle" class="text-sm font-semibold text-ink">Pieejama jauna lietotnes versija</p>
         <p id="appUpdateSummary" class="mt-1 text-xs leading-relaxed text-ink-soft">Pieejama jauna lietotnes versija.</p>
         <div class="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" id="appUpdateLaterBtn" class="min-h-10 rounded-xl border border-line px-3 text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-accent">Vēlāk</button>
-          <button type="button" id="appUpdateNowBtn" class="min-h-10 rounded-xl bg-save px-3.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-accent">Atjaunināt tagad</button>
-          <button type="button" id="appUpdateDoneBtn" class="hidden min-h-10 rounded-xl bg-save px-3.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-accent">Skaidrs</button>
+          <button type="button" id="appUpdateLaterBtn" class="min-h-10 rounded-xl border border-line px-3 text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-action">Vēlāk</button>
+          <button type="button" id="appUpdateNowBtn" class="min-h-10 rounded-xl bg-action px-3.5 text-xs font-semibold text-on-action focus:outline-none focus:ring-2 focus:ring-action">Atjaunināt tagad</button>
+          <button type="button" id="appUpdateDoneBtn" class="hidden min-h-10 rounded-xl bg-action px-3.5 text-xs font-semibold text-on-action focus:outline-none focus:ring-2 focus:ring-action">Skaidrs</button>
         </div>
       </div>
     </div>
@@ -572,7 +591,7 @@
   <header id="appHeader" class="shrink-0 flex flex-col gap-2 border-b border-line bg-surface px-3 pb-2">
     <div class="flex items-center gap-1.5">
       <div class="flex min-w-0 flex-1 items-center gap-1">
-        <button type="button" onclick="openDiagnosticModal()" class="flex min-w-0 flex-1 items-center rounded-xl text-left transition active:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" title="Pārbaudīt savienojumu" aria-label="Savienojuma statuss un darbinieka iestatījumi">
+        <button type="button" onclick="openDiagnosticModal()" class="flex min-w-0 flex-1 items-center rounded-xl text-left transition active:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" title="Pārbaudīt savienojumu" aria-label="Savienojuma statuss un darbinieka iestatījumi">
           <span class="block min-w-0 flex-1">
             <span id="displayWorkerName" class="block min-w-0 truncate text-base leading-5 font-semibold text-ink">Darbinieks</span>
             <!-- The version wraps out of sight instead of squeezing the status on very narrow screens. -->
@@ -589,21 +608,21 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-1">
-        <button type="button" id="softRefreshBtn" onclick="softRefreshApp()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Atjaunot savienojumu un pārlādēt lietotni" title="Atjaunot savienojumu"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
-        <button type="button" id="cameraPowerBtn" onclick="toggleCameraPower()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent is-on" aria-label="Izslēgt kameru" title="Izslēgt kameru" aria-pressed="true"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-power"></use></svg></button>
-        <button type="button" id="torchBtn" onclick="toggleTorch()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Ieslēgt zibspuldzi" title="Zibspuldze" aria-pressed="false"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg></button>
-        <button type="button" id="cameraLensBtn" onclick="switchCameraLens()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Pārslēgt kameru" title="Pārslēgt kameru" disabled><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lens"></use></svg></button>
-        <button type="button" id="headerSettingsBtn" onclick="openSettingsModal()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Iestatījumi" title="Iestatījumi" aria-haspopup="dialog"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+        <button type="button" id="softRefreshBtn" onclick="softRefreshApp()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="Atjaunot savienojumu un pārlādēt lietotni" title="Atjaunot savienojumu"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+        <button type="button" id="cameraPowerBtn" onclick="toggleCameraPower()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action is-on" aria-label="Izslēgt kameru" title="Izslēgt kameru" aria-pressed="true"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-power"></use></svg></button>
+        <button type="button" id="torchBtn" onclick="toggleTorch()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="Ieslēgt zibspuldzi" title="Zibspuldze" aria-pressed="false"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg></button>
+        <button type="button" id="cameraLensBtn" onclick="switchCameraLens()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="Pārslēgt kameru" title="Pārslēgt kameru" disabled><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lens"></use></svg></button>
+        <button type="button" id="headerSettingsBtn" onclick="openSettingsModal()" class="hbtn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="Iestatījumi" title="Iestatījumi" aria-haspopup="dialog"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-settings"></use></svg></button>
       </div>
     </div>
 
-    <button type="button" id="changeStoreBtn" onclick="startStoreQrScan()" class="flex min-h-12 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-raised px-2.5 py-1 text-left transition active:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" title="Mainīt veikalu">
+    <button type="button" id="changeStoreBtn" onclick="startStoreQrScan()" class="flex min-h-12 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-raised px-2.5 py-1 text-left transition active:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action" title="Mainīt veikalu">
       <span class="tile"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-store"></use></svg></span>
       <span class="min-w-0 flex-1">
         <span id="currentRoomText" class="block truncate text-sm font-semibold leading-5 text-ink">...</span>
         <span id="catalogStatsText" class="block truncate text-xs leading-4 text-ink-soft tabular-nums" role="status" aria-live="polite">Nav bāzes</span>
       </span>
-      <span class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-accent">Mainīt <svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-chevron"></use></svg></span>
+      <span class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action">Mainīt <svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-chevron"></use></svg></span>
     </button>
   </header>
 
@@ -611,7 +630,7 @@
   <div id="installBanner" class="hidden px-3 py-2 bg-surface border-b border-line shrink-0 flex items-center gap-2 text-sm text-ink">
     <span class="tile"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-download"></use></svg></span>
     <div id="installBannerText" class="flex-1 min-w-0"></div>
-    <button type="button" id="installBannerAction" onclick="installApp()" class="hidden h-11 px-3 rounded-xl bg-accent text-on-accent font-semibold text-xs active:scale-95">Instalēt</button>
+    <button type="button" id="installBannerAction" onclick="installApp()" class="hidden h-11 px-3 rounded-xl bg-action text-on-action font-semibold text-xs active:scale-95">Instalēt</button>
     <button type="button" onclick="dismissInstallBanner()" class="w-11 h-11 shrink-0 rounded-xl bg-raised text-ink text-lg leading-none" aria-label="Aizvērt"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
 
@@ -620,11 +639,11 @@
     <div id="cameraBoxContainer" class="relative w-full aspect-[4/3] min-h-[9rem] max-h-[33vh] shrink-0 bg-black rounded-2xl overflow-hidden border border-line flex items-center justify-center transition-all">
       <div id="cameraPreview">
         <div id="reader" class="w-full h-full"></div>
-        <div id="cameraReticle" class="absolute left-10 right-24 inset-y-5 border-2 border-emerald-500/40 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors">
+        <div id="cameraReticle" class="absolute left-10 right-24 inset-y-5 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors">
           <div class="relative flex-1 min-h-0 overflow-hidden rounded-lg flex flex-col justify-between">
             <div class="laser-viewport" id="laserContainer"><div class="laser-track"><div id="scanLaserLine" class="scanner-laser-line"></div></div></div>
-            <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-400"></span><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-400"></span></div>
-            <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-400"></span><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-400"></span></div>
+            <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-l-2"></span><span class="reticle-corner w-3.5 h-3.5 border-t-2 border-r-2"></span></div>
+            <div class="relative z-10 flex justify-between"><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-l-2"></span><span class="reticle-corner w-3.5 h-3.5 border-b-2 border-r-2"></span></div>
           </div>
         </div>
       </div>
@@ -643,7 +662,7 @@
         <svg id="cameraSleepIcon" class="ico h-7 w-7 mb-1.5 text-ink-mute" aria-hidden="true"><use href="#i-moon"></use></svg>
         <p id="cameraSleepTitle" class="text-sm font-semibold text-ink">Kamera iemigusi</p>
         <p id="cameraSleepHint" class="hidden text-xs text-ink-soft mt-0.5"></p>
-        <button type="button" class="mt-2.5 inline-flex min-h-11 items-center gap-2 px-5 bg-save text-white font-semibold rounded-xl text-sm transition active:scale-95"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg> Ieslēgt kameru</button>
+        <button type="button" class="mt-2.5 inline-flex min-h-11 items-center gap-2 px-5 bg-action text-on-action font-semibold rounded-xl text-sm transition active:scale-95"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg> Ieslēgt kameru</button>
       </div>
 
       <div id="cameraPausedOverlay" class="hidden absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-center p-3 z-20">
@@ -666,8 +685,8 @@
         <span id="toastScanQty" class="px-2.5 py-1 bg-black/25 rounded-lg text-base font-mono font-semibold">+1</span>
       </div>
 
-      <button type="button" id="cameraOffPrompt" onclick="toggleCameraPower()" class="hidden absolute inset-0 z-50 flex items-center justify-center gap-3 bg-surface px-4 text-left transition active:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-label="Kamera izslēgta • Pieskaries, lai ieslēgtu">
-        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <button type="button" id="cameraOffPrompt" onclick="toggleCameraPower()" class="hidden absolute inset-0 z-50 flex items-center justify-center gap-3 bg-surface px-4 text-left transition active:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action" aria-label="Kamera izslēgta • Pieskaries, lai ieslēgtu">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-action" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"></path>
           <circle cx="12" cy="13" r="3.5"></circle>
         </svg>
@@ -692,7 +711,7 @@
           <p id="listEditHint" class="hidden text-xs leading-4 text-ink-soft">Pieskaries, lai labotu</p>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="openScanHistorySearch()" class="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-accent transition active:bg-raised" aria-label="Meklēt un labot vecāku inventūras skenējumu" title="Meklēt un labot vecākus inventūras skenējumus">
+          <button type="button" onclick="openScanHistorySearch()" class="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-action transition active:bg-raised" aria-label="Meklēt un labot vecāku inventūras skenējumu" title="Meklēt un labot vecākus inventūras skenējumus">
             <svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-history"></use></svg><span>Labot vecāku</span>
           </button>
           <button type="button" onclick="clearLocalScansHistory()" class="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-bad transition active:bg-bad/10" aria-label="Notīrīt šī tālruņa skenējumu vēsturi" title="Notīrīt vēsturi">
@@ -730,14 +749,14 @@
 
   <div id="scanHistorySearchModal" role="dialog" aria-modal="true" aria-labelledby="scanHistorySearchTitle" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col p-3 sm:p-5">
     <div class="w-full max-w-lg mx-auto flex-1 min-h-0 flex flex-col bg-surface border border-line rounded-2xl p-4 space-y-3 overflow-hidden shadow-xl">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-line">
-        <div>
+      <div class="flex items-start justify-between gap-2 pb-2 border-b border-line">
+        <div class="pl-2 pt-2.5">
           <h3 id="scanHistorySearchTitle" class="text-base font-semibold text-ink">Labot vecāku skenējumu</h3>
           <p class="mt-1 text-sm text-ink-mute">Meklē visā šī veikala inventūras vēsturē šajā tālrunī.</p>
         </div>
         <button type="button" onclick="closeScanHistorySearch()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-soft flex items-center justify-center font-semibold" aria-label="Aizvērt skenējumu meklēšanu"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
-      <input type="search" id="scanHistorySearchInput" aria-label="Meklēt inventūras skenējumu pēc nosaukuma vai svītrkoda" placeholder="Preces nosaukums vai svītrkods..." oninput="renderScanHistorySearchResults(this.value)" class="w-full h-12 shrink-0 px-4 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
+      <input type="search" id="scanHistorySearchInput" aria-label="Meklēt inventūras skenējumu pēc nosaukuma vai svītrkoda" placeholder="Preces nosaukums vai svītrkods..." oninput="renderScanHistorySearchResults(this.value)" class="w-full h-12 shrink-0 px-4 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-action">
       <div id="scanHistorySearchResults" class="smooth-scroll-list flex-1 min-h-0 overflow-y-auto divide-y divide-line space-y-1 pr-1" aria-live="polite">
         <p class="text-center text-sm text-ink-mute py-8">Ierakstiet vismaz 2 burtus vai ciparus, lai atrastu skenējumu.</p>
       </div>
@@ -758,7 +777,7 @@
         <p class="text-ink-mute">Atļaujas statuss: <strong id="diagAuthStatus" class="text-warn">Pārbauda...</strong></p>
       </div>
       <div class="space-y-2 pt-1">
-        <button type="button" id="diagRequestAccessBtn" onclick="sendAuthRequestMqtt(); appAlert('Pieprasījums nosūtīts datoram'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-3 bg-save text-white font-semibold rounded-xl text-sm transition">
+        <button type="button" id="diagRequestAccessBtn" onclick="sendAuthRequestMqtt(); appAlert('Pieprasījums nosūtīts datoram'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-3 bg-action text-on-action font-semibold rounded-xl text-sm transition">
           <svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-shield"></use></svg> Pieprasīt atļauju no administratora
         </button>
         <button type="button" onclick="requestRecovery('manual'); closeDiagnosticModal();" class="flex items-center justify-center gap-2 w-full py-2.5 bg-raised text-ink-soft font-semibold rounded-xl text-sm transition">
@@ -786,7 +805,7 @@
         <p class="text-ink-mute">Ierīces ID: <span class="text-xs font-mono text-ink-soft break-all" id="pendingDeviceIdLabel">...</span></p>
       </div>
       <div class="space-y-2 pt-1">
-        <button type="button" onclick="continueInGuestMode()" class="w-full py-2.5 bg-ok/10 border border-ok/30 text-ok rounded-xl text-sm font-semibold transition">
+        <button type="button" onclick="continueInGuestMode()" class="w-full py-2.5 bg-action text-on-action rounded-xl text-sm font-semibold transition">
           Pārbaudīt cenas (viesa režīms)
         </button>
         <div class="flex gap-2">
@@ -800,14 +819,14 @@
   <!-- MODĀLIS: Veikals nav izvēlēts (piem. iOS sākuma ekrāna lietotne zaudē QR saiti) -->
   <div id="storeSetupModal" role="dialog" aria-modal="true" aria-labelledby="storeSetupTitle" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface border border-line rounded-2xl p-6 space-y-4 shadow-xl text-center">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-accent/10 text-accent flex items-center justify-center"><svg class="ico h-7 w-7" aria-hidden="true"><use href="#i-store"></use></svg></div>
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-action/10 text-action flex items-center justify-center"><svg class="ico h-7 w-7" aria-hidden="true"><use href="#i-store"></use></svg></div>
       <div>
         <h3 id="storeSetupTitle" class="text-lg font-semibold text-ink">Izvēlies veikalu</h3>
         <p class="text-sm text-ink-mute mt-1">Šajā lietotnē vēl nav norādīts veikals, tāpēc dators tevi neredzēs. Noskenē admin panelī redzamo veikala QR kodu vai ielīmē saiti.</p>
       </div>
-      <button type="button" onclick="scanStoreQrFromSetup()" class="w-full h-14 bg-accent text-on-accent font-semibold rounded-xl text-base transition active:scale-95">Skenēt veikala QR</button>
+      <button type="button" onclick="scanStoreQrFromSetup()" class="w-full h-14 bg-action text-on-action font-semibold rounded-xl text-base transition active:scale-95">Skenēt veikala QR</button>
       <div class="space-y-2">
-        <input type="url" id="storeSetupLinkInput" aria-label="Veikala saite" placeholder="Ielīmē veikala saiti..." class="w-full h-12 px-3 text-base bg-field border border-line rounded-xl text-accent focus:outline-none focus:ring-2 focus:ring-accent" onkeydown="if(event.key==='Enter') submitStoreSetupLink()">
+        <input type="url" id="storeSetupLinkInput" aria-label="Veikala saite" placeholder="Ielīmē veikala saiti..." class="w-full h-12 px-3 text-base bg-field border border-line rounded-xl text-action focus:outline-none focus:ring-2 focus:ring-action" onkeydown="if(event.key==='Enter') submitStoreSetupLink()">
         <button type="button" onclick="submitStoreSetupLink()" class="w-full h-12 bg-raised text-ink font-semibold rounded-xl text-base transition active:scale-95">Pievienot saiti</button>
         <p id="storeSetupMessage" class="text-sm text-warn min-h-4" role="status" aria-live="polite"></p>
       </div>
@@ -817,15 +836,15 @@
   <!-- MODĀLIS: Pieteikšanās -->
   <div id="workerLoginModal" role="dialog" aria-modal="true" aria-labelledby="workerLoginTitle" class="hidden fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface border border-line rounded-2xl p-6 space-y-4 shadow-xl text-center">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-ok/10 text-ok flex items-center justify-center"><svg class="ico h-7 w-7" aria-hidden="true"><use href="#i-user"></use></svg></div>
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-action/10 text-action flex items-center justify-center"><svg class="ico h-7 w-7" aria-hidden="true"><use href="#i-user"></use></svg></div>
       <div>
         <h3 id="workerLoginTitle" class="text-lg font-semibold text-ink">Kas šodien skenēs?</h3>
         <p class="text-sm text-ink-mute mt-1">Ievadiet savu vārdu vai darbinieka ID numuru:</p>
       </div>
       <div>
-        <input type="text" id="loginWorkerInput" aria-label="Darbinieka vārds vai ID" placeholder="Vārds vai ID..." class="w-full h-14 px-4 text-center text-lg bg-field border border-line rounded-xl font-semibold text-ok focus:outline-none focus:ring-2 focus:ring-accent" onkeydown="if(event.key==='Enter') { event.preventDefault(); submitWorkerLogin(); }">
+        <input type="text" id="loginWorkerInput" aria-label="Darbinieka vārds vai ID" placeholder="Vārds vai ID..." class="w-full h-14 px-4 text-center text-lg bg-field border border-line rounded-xl font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-action" onkeydown="if(event.key==='Enter') { event.preventDefault(); submitWorkerLogin(); }">
       </div>
-      <button type="button" onclick="submitWorkerLogin()" class="w-full h-14 bg-save text-white font-semibold rounded-xl text-base transition active:scale-95">
+      <button type="button" onclick="submitWorkerLogin()" class="w-full h-14 bg-action text-on-action font-semibold rounded-xl text-base transition active:scale-95">
         Sākt darbu
       </button>
     </div>
@@ -835,14 +854,14 @@
   <div id="catalogSearchModal" role="dialog" aria-modal="true" aria-labelledby="catalogSearchTitle" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col p-3 sm:p-5">
     <div class="w-full max-w-lg mx-auto flex-1 min-h-0 flex flex-col bg-surface border border-line rounded-2xl p-4 space-y-3 overflow-hidden shadow-xl">
       <div class="flex items-center justify-between pb-2 border-b border-line">
-        <div class="flex items-center gap-2">
-          <span class="text-accent"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg></span>
-          <h3 id="catalogSearchTitle" class="text-base font-semibold text-ink">Preču bāzes meklētājs</h3>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 pl-2">
+          <h3 id="catalogSearchTitle" class="font-semibold text-ink">Preču bāzes meklētājs</h3>
+          <span class="mode-chip"></span>
         </div>
         <button type="button" onclick="closeCatalogSearchModal()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-soft flex items-center justify-center font-semibold" aria-label="Aizvērt preču meklētāju"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
       <div>
-        <input type="text" id="catalogSearchInput" aria-label="Meklēt preci pēc nosaukuma vai koda" placeholder="Ierakstiet nosaukumu vai kodu..." oninput="onCatalogSearchType(this.value)" class="w-full h-12 px-4 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
+        <input type="text" id="catalogSearchInput" aria-label="Meklēt preci pēc nosaukuma vai koda" placeholder="Ierakstiet nosaukumu vai kodu..." oninput="onCatalogSearchType(this.value)" class="w-full h-12 px-4 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-action">
       </div>
       <div id="catalogSearchResults" class="smooth-scroll-list flex-1 min-h-0 overflow-y-auto divide-y divide-line space-y-1 pr-1">
         <p class="text-center text-sm text-ink-mute py-10">Ierakstiet vismaz 2 burtus meklēšanai</p>
@@ -860,13 +879,13 @@
       </div>
       <div>
         <p id="barcodeModalItemName" class="text-base font-semibold text-ink truncate">Preces nosaukums</p>
-        <p id="barcodeModalItemPrice" class="text-sm font-mono text-ok font-semibold mt-0.5">0.00 €</p>
+        <p id="barcodeModalItemPrice" class="text-sm font-mono text-ink font-semibold mt-0.5">0.00 €</p>
       </div>
       <div class="bg-white p-4 rounded-xl flex flex-col items-center justify-center">
         <div id="barcodeSvgContainer" class="w-full flex justify-center overflow-hidden"></div>
         <p id="barcodeModalEanCode" class="text-base font-mono font-semibold text-black tracking-widest mt-2.5">0000000000000</p>
       </div>
-      <button type="button" onclick="closeBarcodeModal()" class="w-full py-3 bg-save text-white font-semibold rounded-xl text-sm active:scale-95 transition">
+      <button type="button" onclick="closeBarcodeModal()" class="w-full py-3 bg-action text-on-action font-semibold rounded-xl text-sm active:scale-95 transition">
         Aizvērt
       </button>
     </div>
@@ -877,11 +896,14 @@
   <div id="manualEanModal" role="dialog" aria-modal="true" aria-labelledby="manualEanTitle" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col justify-end p-2.5 sm:p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-1rem)] overflow-y-auto mx-auto bg-surface border border-line rounded-2xl p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between pb-1 border-b border-line">
-        <h3 id="manualEanTitle" class="text-sm font-semibold text-ink">Svītrkoda ievade ar roku</h3>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 pl-2">
+          <h3 id="manualEanTitle" class="font-semibold text-ink">Svītrkoda ievade ar roku</h3>
+          <span class="mode-chip"></span>
+        </div>
         <button type="button" onclick="closeManualEanModal()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute text-lg font-semibold" aria-label="Aizvērt svītrkoda ievadi"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
       <div class="px-3 py-2.5 bg-field rounded-xl border border-line text-center">
-        <input type="text" id="manualEanDisplay" readonly inputmode="none" value="" placeholder="Ievadiet ciparus..." class="placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:tracking-normal w-full text-center text-2xl font-semibold font-mono tracking-widest text-ok bg-transparent focus:outline-none">
+        <input type="text" id="manualEanDisplay" readonly inputmode="none" value="" placeholder="Ievadiet ciparus..." class="placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:tracking-normal w-full text-center text-2xl font-semibold font-mono tracking-widest text-ink bg-transparent focus:outline-none">
       </div>
       <div class="grid grid-cols-3 gap-2">
         <button type="button" onclick="pressEanDigit('1')" class="numbtn min-h-[52px] py-2 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">1</button>
@@ -895,11 +917,11 @@
         <button type="button" onclick="pressEanDigit('9')" class="numbtn min-h-[52px] py-2 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">9</button>
         <button type="button" onclick="clearEanInput()" aria-label="Notīrīt ievadīto kodu" class="numbtn min-h-[52px] py-2 bg-bad/10 text-bad rounded-xl text-base font-semibold font-mono">C</button>
         <button type="button" onclick="pressEanDigit('0')" class="numbtn min-h-[52px] py-2 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">0</button>
-        <button type="button" onclick="backspaceEanInput()" class="numbtn min-h-[52px] py-2 bg-raised text-warn rounded-xl text-lg font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
+        <button type="button" onclick="backspaceEanInput()" class="numbtn min-h-[52px] py-2 bg-raised text-ink rounded-xl text-lg font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
       </div>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="closeManualEanModal()" class="w-1/3 py-3 rounded-xl bg-raised text-ink-soft text-sm font-semibold active:scale-95">Atcelt</button>
-        <button type="button" onclick="confirmManualEanSearch()" class="flex-1 py-3 rounded-xl bg-save text-white text-base font-semibold active:scale-95">Meklēt preci</button>
+        <button type="button" onclick="confirmManualEanSearch()" class="flex-1 py-3 rounded-xl bg-action text-on-action text-base font-semibold active:scale-95">Meklēt preci</button>
       </div>
     </div>
   </div>
@@ -941,21 +963,28 @@
       <p id="missingScanMessage" class="text-sm leading-relaxed text-ink-soft">Labojums nav pieņemts, jo dators šo ierakstu neatrod. Sūtot vēlreiz, prece tiks pievienota Admin sarakstam ar šeit redzamo vērtību. Ja datorā ieraksti tika apvienoti, vispirms pārbaudi kopējo daudzumu.</p>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="removeMissingScan()" class="flex-1 min-h-11 rounded-xl bg-raised text-ink text-sm font-semibold active:scale-95">Noņemt no telefona</button>
-        <button type="button" onclick="resendMissingScan()" class="flex-1 min-h-11 rounded-xl bg-accent text-on-accent text-sm font-semibold active:scale-95">Sūtīt vēlreiz</button>
+        <button type="button" onclick="resendMissingScan()" class="flex-1 min-h-11 rounded-xl bg-action text-on-action text-sm font-semibold active:scale-95">Sūtīt vēlreiz</button>
       </div>
     </div>
   </div>
 
   <!-- MODĀLIS: Preces kartīte un daudzums -->
-  <div id="qtyModal" role="dialog" aria-modal="true" aria-labelledby="modalItemName" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col justify-end p-2.5 sm:p-4">
+  <div id="qtyModal" role="dialog" aria-modal="true" aria-labelledby="qtyModalTitle modalItemName" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col justify-end p-2.5 sm:p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-1rem)] overflow-y-auto mx-auto bg-surface border border-line rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 pl-2">
+          <h3 id="qtyModalTitle" class="font-semibold text-ink">Daudzums</h3>
+          <span class="mode-chip"></span>
+        </div>
+        <button type="button" onclick="cancelScan()" class="min-h-11 min-w-11 shrink-0 rounded-xl bg-raised border border-line text-ink-soft font-semibold" aria-label="Aizvērt bez saglabāšanas"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
       <div class="p-3 rounded-xl bg-raised border border-line space-y-1">
         <div class="flex items-start justify-between gap-2">
           <h2 id="modalItemName" class="text-base font-semibold text-ink leading-tight line-clamp-2">Prece...</h2>
-          <span id="modalItemPrice" class="shrink-0 px-2.5 py-1 rounded-xl bg-ok/10 text-ok border border-ok/30 text-base font-mono font-semibold">0.00 €</span>
+          <span id="modalItemPrice" class="shrink-0 text-base font-mono font-semibold text-ink">0.00 €</span>
         </div>
-        <p id="modalItemEan" class="text-sm font-mono text-ink-mute tracking-wider">0000000000000</p>
-        <p id="qtyModalStockInfo" class="hidden text-sm font-semibold text-info"></p>
+        <p id="modalItemEan" class="scan-code text-sm font-mono text-ink-mute">0000000000000</p>
+        <p id="qtyModalStockInfo" class="hidden text-sm font-semibold text-ink-soft"></p>
       </div>
 
       <div id="unknownItemBlock" class="hidden space-y-2.5 p-2.5 rounded-xl bg-warn-tint/15 border border-warn/30">
@@ -973,10 +1002,10 @@
       <div class="flex items-center justify-between px-4 py-2 bg-field rounded-xl border border-line">
         <div class="flex items-center gap-2">
           <span id="activeInputLabel" class="text-sm font-semibold text-ink-mute">Daudzums</span>
-          <button type="button" id="stepBackBtn" onclick="goToStep('qty')" class="hidden text-sm text-ok underline font-mono">Atpakaļ uz daudzumu</button>
+          <button type="button" id="stepBackBtn" onclick="goToStep('qty')" class="hidden text-sm text-action underline">Atpakaļ uz daudzumu</button>
         </div>
         <div class="flex min-w-0 items-baseline justify-end gap-1.5">
-          <input type="text" id="keypadDisplay" readonly inputmode="none" value="1" class="text-3xl font-semibold font-mono text-ok bg-transparent text-right w-36 min-w-0 shrink focus:outline-none">
+          <input type="text" id="keypadDisplay" readonly inputmode="none" value="1" class="text-3xl font-semibold font-mono text-ink bg-transparent text-right w-36 min-w-0 shrink focus:outline-none">
           <span id="activeInputUnit" class="shrink-0 whitespace-nowrap text-sm text-ink-mute">gab / kg</span>
         </div>
       </div>
@@ -998,14 +1027,14 @@
         <button type="button" onclick="pressQtyDigit('7')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">7</button>
         <button type="button" onclick="pressQtyDigit('8')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">8</button>
         <button type="button" onclick="pressQtyDigit('9')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">9</button>
-        <button type="button" onclick="pressQtyDigit('.')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-2xl font-semibold font-mono text-ink-soft">.</button>
+        <button type="button" onclick="pressQtyDigit('.')" aria-label="Decimālais punkts" class="numbtn is-decimal min-h-[50px] py-1.5 bg-raised rounded-xl font-mono text-ink">.</button>
         <button type="button" onclick="pressQtyDigit('0')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">0</button>
-        <button type="button" onclick="pressQtyBackspace()" class="numbtn min-h-[50px] py-1.5 bg-bad/10 text-bad rounded-xl text-base font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
+        <button type="button" onclick="pressQtyBackspace()" class="numbtn min-h-[50px] py-1.5 bg-raised text-ink rounded-xl text-base font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
       </div>
 
       <div class="sheet-actions flex gap-2">
         <button type="button" onclick="cancelScan()" class="w-1/3 py-3 rounded-xl bg-raised text-ink-soft text-sm font-semibold active:scale-95">Atcelt</button>
-        <button type="button" id="modalMainSubmitBtn" onclick="handleModalSubmitAction()" class="flex-1 py-3 rounded-xl bg-save text-white text-base font-semibold active:scale-95 flex items-center justify-center gap-1.5">
+        <button type="button" id="modalMainSubmitBtn" onclick="handleModalSubmitAction()" class="flex-1 py-3 rounded-xl bg-action text-on-action text-base font-semibold active:scale-95 flex items-center justify-center gap-1.5">
           <span id="modalMainSubmitText">Saglabāt</span>
         </button>
       </div>
@@ -1015,19 +1044,25 @@
   <!-- MODĀLIS: Labot ierakstu (Ar precīzi definētu gab/kg mērvienību!) -->
   <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col justify-end p-2.5 sm:p-4">
     <div class="w-full max-w-sm max-h-[calc(100dvh-1rem)] overflow-y-auto mx-auto bg-surface border border-line rounded-2xl p-3.5 space-y-2.5 shadow-xl">
-      <div class="flex items-center justify-between pb-1 border-b border-line">
-        <h3 id="editModalTitle" class="text-sm font-semibold text-ink">Labot daudzumu</h3>
-        <button type="button" onclick="closeEditModal()" class="min-h-11 min-w-11 rounded-xl bg-raised border border-line text-ink-mute text-base font-semibold" aria-label="Aizvērt skenējuma labošanu"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 pl-2">
+          <h3 id="editModalTitle" class="font-semibold text-ink">Labot daudzumu</h3>
+          <span class="mode-chip"></span>
+        </div>
+        <button type="button" onclick="closeEditModal()" class="min-h-11 min-w-11 shrink-0 rounded-xl bg-raised border border-line text-ink-soft font-semibold" aria-label="Aizvērt skenējuma labošanu"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
-      <div>
-        <p id="editItemName" class="text-base font-semibold text-ink line-clamp-1">Prece</p>
-        <p id="editItemEan" class="text-sm font-mono text-ink-mute">0000000000000</p>
+      <div class="flex items-center justify-between gap-3 pl-2">
+        <div class="min-w-0">
+          <p id="editItemName" class="text-base font-semibold leading-tight text-ink line-clamp-2">Prece</p>
+          <p id="editItemEan" class="scan-code mt-0.5 text-sm font-mono text-ink-mute">0000000000000</p>
+        </div>
+        <button type="button" onclick="deleteCurrentEditScan()" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-bad/10 px-3.5 text-sm font-semibold text-bad active:scale-95"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-trash"></use></svg>Dzēst</button>
       </div>
 
       <div class="flex items-center justify-between px-4 py-2 bg-field rounded-xl border border-line">
         <span id="editInputLabel" class="text-sm font-semibold text-ink-mute">Daudzums</span>
         <div class="flex min-w-0 items-baseline justify-end gap-1">
-          <input type="text" id="editKeypadDisplay" readonly inputmode="none" value="1" class="text-3xl font-semibold font-mono text-ok bg-transparent text-right w-36 min-w-0 shrink focus:outline-none">
+          <input type="text" id="editKeypadDisplay" readonly inputmode="none" value="1" class="text-3xl font-semibold font-mono text-ink bg-transparent text-right w-36 min-w-0 shrink focus:outline-none">
           <span id="editInputUnit" class="shrink-0 whitespace-nowrap text-sm text-ink-mute">gab / kg</span>
         </div>
       </div>
@@ -1042,14 +1077,14 @@
         <button type="button" onclick="pressEditDigit('7')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">7</button>
         <button type="button" onclick="pressEditDigit('8')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">8</button>
         <button type="button" onclick="pressEditDigit('9')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">9</button>
-        <button type="button" onclick="pressEditDigit('.')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-2xl font-semibold font-mono text-ink-soft">.</button>
+        <button type="button" onclick="pressEditDigit('.')" aria-label="Decimālais punkts" class="numbtn is-decimal min-h-[50px] py-1.5 bg-raised rounded-xl font-mono text-ink">.</button>
         <button type="button" onclick="pressEditDigit('0')" class="numbtn min-h-[50px] py-1.5 bg-raised rounded-xl text-xl font-semibold font-mono text-ink">0</button>
-        <button type="button" onclick="pressEditBackspace()" class="numbtn min-h-[50px] py-1.5 bg-bad/10 text-bad rounded-xl text-base font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
+        <button type="button" onclick="pressEditBackspace()" class="numbtn min-h-[50px] py-1.5 bg-raised text-ink rounded-xl text-base font-semibold" aria-label="Dzēst pēdējo ciparu"><svg class="ico h-6 w-6" aria-hidden="true"><use href="#i-backspace"></use></svg></button>
       </div>
 
       <div class="sheet-actions flex gap-2">
-        <button type="button" onclick="deleteCurrentEditScan()" class="w-1/3 py-2.5 rounded-xl bg-bad/10 text-bad text-sm font-semibold active:scale-95">Dzēst</button>
-        <button type="button" onclick="saveCurrentEditScan()" class="flex-1 py-2.5 rounded-xl bg-save text-white text-sm font-semibold active:scale-95">Saglabāt</button>
+        <button type="button" onclick="closeEditModal()" class="w-1/3 py-2.5 rounded-xl bg-raised text-ink-soft text-sm font-semibold active:scale-95">Atcelt</button>
+        <button type="button" id="editSaveBtn" onclick="saveCurrentEditScan()" class="flex-1 py-2.5 rounded-xl bg-action text-on-action text-sm font-semibold active:scale-95">Saglabāt</button>
       </div>
     </div>
   </div>
@@ -1072,7 +1107,7 @@
         <div class="p-3 rounded-xl bg-raised border border-line space-y-2.5">
           <div>
             <label for="settingDeviceId" class="block font-semibold text-ink-mute text-xs mb-1.5">Darbinieks / Ierīce</label>
-            <input type="text" id="settingDeviceId" class="w-full h-11 px-3.5 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent">
+            <input type="text" id="settingDeviceId" class="w-full h-11 px-3.5 bg-field border border-line rounded-xl text-ink text-base focus:outline-none focus:ring-2 focus:ring-action">
           </div>
           <div>
             <p class="setting-label">Veikala nosaukums</p>
@@ -1086,7 +1121,7 @@
           </div>
           <select id="cameraSelectDropdown" onchange="onCameraSelectedFromDropdown(this.value)" data-picker="cameraPick" hidden></select>
           <p id="cameraSelectHint" class="hidden mt-2 text-sm text-ink-soft" role="status" aria-live="polite"></p>
-          <button type="button" id="cameraFindBtn" onclick="findCamerasFromSettings()" class="hidden mt-2 w-full min-h-11 px-3 bg-surface border border-line rounded-xl text-accent text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Meklēt kameras</button>
+          <button type="button" id="cameraFindBtn" onclick="findCamerasFromSettings()" class="hidden mt-2 w-full min-h-11 px-3 bg-surface border border-line rounded-xl text-action text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action">Meklēt kameras</button>
         </div>
         <label class="flex cursor-pointer items-center justify-between gap-3 p-3 bg-raised border border-line rounded-xl">
           <div class="min-w-0">
@@ -1103,21 +1138,19 @@
           <input type="checkbox" id="settingSoundToggle" aria-label="Skaņas signāls" onchange="toggleSoundSetting(this.checked)" class="switch">
         </label>
         <div class="flex items-center justify-between gap-3 p-3 bg-raised border border-line rounded-xl">
-          <p id="themePickLabel" class="setting-label">Izskats</p>
-          <button type="button" id="themePickBtn" class="pick-btn" onclick="openSelectSheet('settingTheme')" aria-haspopup="dialog" aria-labelledby="themePickLabel themePickValue"><span id="themePickValue"></span><svg class="ico" aria-hidden="true"><use href="#i-updown"></use></svg></button>
-          <select id="settingTheme" onchange="setAppTheme(this.value)" data-picker="themePick" hidden>
-            <option value="auto">Kā telefonam</option>
-            <option value="light">Gaišs</option>
-            <option value="dark">Tumšs</option>
-          </select>
+          <p id="themeSwitchLabel" class="setting-label">Izskats</p>
+          <div class="theme-switch" role="group" aria-labelledby="themeSwitchLabel">
+            <button type="button" data-theme-choice="light" aria-pressed="false" onclick="setAppTheme('light')">Gaišs</button>
+            <button type="button" data-theme-choice="dark" aria-pressed="false" onclick="setAppTheme('dark')">Tumšs</button>
+          </div>
         </div>
         <div class="pt-3 border-t border-line space-y-2">
           <button type="button" onclick="manualSync()" class="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-raised border border-line text-sm font-semibold text-ink active:scale-[0.99] transition"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg> Piespiedu sinhronizācija</button>
-          <button type="button" onclick="clearCatalogData()" class="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-bad/10 border border-bad/30 text-sm font-semibold text-bad active:scale-[0.99] transition"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg> Iztīrīt preču bāzi</button>
+          <div class="danger-zone"><button type="button" onclick="clearCatalogData()" class="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-bad/10 border border-bad/30 text-sm font-semibold text-bad active:scale-[0.99] transition"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg> Iztīrīt preču bāzi</button></div>
         </div>
       </div>
 
-      <button type="button" onclick="saveSettings()" class="w-full h-12 rounded-xl bg-save border border-ok/30 text-white font-semibold text-base transition active:scale-[0.99]">
+      <button type="button" onclick="saveSettings()" class="w-full h-12 rounded-xl bg-action text-on-action font-semibold text-base transition active:scale-[0.99]">
         Saglabāt un aizvērt
       </button>
       <p class="text-center text-sm text-ink-mute">Lietotnes versija <span data-app-version class="font-mono font-semibold text-ink"></span></p>
@@ -1631,37 +1664,8 @@
         btns[k].setAttribute('aria-pressed', k === appMode ? 'true' : 'false');
       });
 
-      const laser = document.getElementById('scanLaserLine');
-      const reticle = document.getElementById('cameraReticle');
-      const corners = document.querySelectorAll('.reticle-corner');
-      const root = document.documentElement;
-      root.dataset.appMode = appMode;
-
-      if (appMode === 'inventory') {
-        if (laser) { laser.style.background = '#10b981'; laser.style.boxShadow = '0 0 16px 4px rgba(16, 185, 129, 0.95)'; }
-        if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-ok/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
-        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-emerald-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
-        root.style.setProperty('--flash-color', '#10b981');
-        root.style.setProperty('--flash-glow', 'rgba(16, 185, 129, 0.85)');
-      } else if (appMode === 'labels') {
-        if (laser) { laser.style.background = '#a855f7'; laser.style.boxShadow = '0 0 16px 4px rgba(168, 85, 247, 0.95)'; }
-        if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-accent/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
-        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-purple-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
-        root.style.setProperty('--flash-color', '#a855f7');
-        root.style.setProperty('--flash-glow', 'rgba(168, 85, 247, 0.85)');
-      } else if (appMode === 'repricing') {
-        if (laser) { laser.style.background = '#f59e0b'; laser.style.boxShadow = '0 0 16px 4px rgba(245, 158, 11, 0.95)'; }
-        if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-warn/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
-        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-amber-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
-        root.style.setProperty('--flash-color', '#f59e0b');
-        root.style.setProperty('--flash-glow', 'rgba(245, 158, 11, 0.85)');
-      } else {
-        if (laser) { laser.style.background = '#0ea5e9'; laser.style.boxShadow = '0 0 16px 4px rgba(14, 165, 233, 0.95)'; }
-        if (reticle) reticle.className = 'absolute inset-x-10 inset-y-5 border-2 border-info/30 rounded-xl pointer-events-none flex flex-col justify-between p-2 transition-colors';
-        corners.forEach(c => { c.className = 'reticle-corner w-3.5 h-3.5 border-sky-400 ' + c.className.split(' ').filter(x => x.startsWith('border-t') || x.startsWith('border-b') || x.startsWith('border-l') || x.startsWith('border-r')).join(' '); });
-        root.style.setProperty('--flash-color', '#0ea5e9');
-        root.style.setProperty('--flash-glow', 'rgba(14, 165, 233, 0.85)');
-      }
+      // CSS takes the colours of the tab, camera frame and laser from this.
+      document.documentElement.dataset.appMode = appMode;
 
       const titleEl = document.getElementById('listTitleLabel');
       if (titleEl) {
@@ -1670,6 +1674,13 @@
         else if (appMode === 'repricing') titleEl.innerText = "Pārcenotās preces";
         else titleEl.innerText = "Pārbaudītās preces";
       }
+    }
+
+    // The dialog takes the mode of the scan it changes, which can differ from the open tab.
+    function setDialogMode(dialogId, mode) {
+      const dialog = document.getElementById(dialogId);
+      dialog.dataset.mode = mode;
+      dialog.querySelector('.mode-chip').textContent = document.querySelector(`#modeBtn_${mode} > span:last-child`).textContent;
     }
 
     function openDiagnosticModal() {
@@ -1686,7 +1697,7 @@
         statusEl.className = isDeviceApproved ? "text-ok font-semibold" : "text-warn font-semibold";
       }
       const requestButton = document.getElementById('diagRequestAccessBtn');
-      for (const name of ['bg-save', 'text-white']) requestButton.classList.toggle(name, !isDeviceApproved);
+      for (const name of ['bg-action', 'text-on-action']) requestButton.classList.toggle(name, !isDeviceApproved);
       for (const name of ['bg-raised', 'text-ink-soft']) requestButton.classList.toggle(name, isDeviceApproved);
       document.getElementById('diagnosticModal').classList.remove('hidden');
     }
@@ -5300,6 +5311,7 @@
 
     async function openCatalogSearchModal() {
       await stopCameraSafely();
+      setDialogMode('catalogSearchModal', appMode);
       const dialog = document.getElementById('catalogSearchModal');
       dialog.classList.remove('hidden');
       const input = document.getElementById('catalogSearchInput');
@@ -5364,7 +5376,7 @@
             <p class="catalog-code text-xs font-mono text-ink-mute mt-0.5"></p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <span class="px-2.5 py-1 rounded-xl bg-ok/10 text-ok font-mono font-semibold text-xs">${priceEur} €</span>
+            <span class="px-2.5 py-1 rounded-xl text-ink font-mono font-semibold text-xs">${priceEur} €</span>
             <button type="button" class="catalog-barcode h-11 w-11 rounded-xl bg-raised active:scale-95 text-ink text-xs font-mono flex items-center justify-center border border-line" title="Rādīt svītrkodu ekrānā" aria-label="Rādīt svītrkodu ekrānā">
               ${appIcon('barcode')}
             </button>
@@ -5382,6 +5394,7 @@
 
     async function openManualEanModal() {
       await stopCameraSafely();
+      setDialogMode('manualEanModal', appMode);
       manualEanValue = "";
       document.getElementById('manualEanDisplay').value = "";
       document.getElementById('manualEanModal').classList.remove('hidden');
@@ -5434,7 +5447,8 @@
       keypadPriceValue = startingPrice;
 
       document.getElementById('modalItemName').innerText = name;
-      document.getElementById('modalItemEan').innerText = ean;
+      fillScanCode(document.getElementById('modalItemEan'), ean);
+      setDialogMode('qtyModal', appMode);
       document.getElementById('modalItemPrice').innerText = `${startingPrice} €`;
       updateQtyModalStockInfo(ean, appMode);
 
@@ -5483,6 +5497,7 @@
       const backBtn = document.getElementById('stepBackBtn');
       const submitText = document.getElementById('modalMainSubmitText');
 
+      document.getElementById('qtyModalTitle').textContent = step === 'qty' ? 'Daudzums' : 'Cena';
       if (step === 'qty') {
         label.innerText = "Daudzums"; unit.innerText = "gab / kg"; display.value = keypadQtyValue;
         presetsBar.classList.remove('hidden'); backBtn.classList.add('hidden');
@@ -5851,7 +5866,8 @@
       isEditKeypadReset = true;
 
       document.getElementById('editItemName').innerText = item.name;
-      document.getElementById('editItemEan').innerText = `EAN: ${item.ean}`;
+      fillScanCode(document.getElementById('editItemEan'), item.ean);
+      setDialogMode('editModal', item.mode);
 
       const isRepriceMode = (item.mode === 'repricing');
       const modalTitle = document.getElementById('editModalTitle');
@@ -6055,9 +6071,7 @@
       document.getElementById('settingStoreName').textContent = getStoreDisplayName();
       document.getElementById('settingSoundToggle').checked = isSoundEnabled;
       document.getElementById('settingPricePromptToggle').checked = isPricePromptEnabled;
-      const themeSelect = document.getElementById('settingTheme');
-      themeSelect.value = getAppThemeChoice();
-      updatePickerLabel(themeSelect);
+      applyAppTheme();
       populateCameraDropdown();
       updateCameraSettingsHint();
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -6308,8 +6322,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.64';
-    const APP_UPDATE_SUMMARY = 'V2.64 — Blīvāks izskats: ekrānā redzams vairāk preču, daudzums ir lielāks, un katram režīmam ir sava krāsa.';
+    const APP_UPDATE_VERSION = '2.65';
+    const APP_UPDATE_SUMMARY = 'V2.65 — Vienotas krāsas: darbības ir zilas, dzēšana sarkana, un katram režīmam ir sava krāsa. Labošanas logā «Dzēst» tagad ir augšā.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
