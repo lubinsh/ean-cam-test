@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.62</title>
+  <title>EAN Skeneris Pro V2.63</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -61,7 +61,7 @@
       const choice = getAppThemeChoice();
       const dark = choice === 'auto' ? systemDarkTheme.matches : choice === 'dark';
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f2f2f7';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#e8e8ee';
     }
     function setAppTheme(choice) {
       localStorage.setItem('ean_scanner_theme', choice);
@@ -309,7 +309,7 @@
       display: none !important;
     }
     /* === iOS stils: tikai izskats, pārklāj augstāk esošos pamata stilus un krāsas. === */
-    html:root { --canvas: 242 242 247; --surface: 255 255 255; --raised: 233 233 238; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --accent: 0 98 214; --on-accent: 255 255 255; --save: 0 98 214; --ok: 26 115 48; --warn: 154 72 0; --bad: 200 0 24; --info: 0 98 214; --labels: 0 98 214; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .2); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); --accent-strong: 0 84 188; }
+    html:root { --canvas: 232 232 238; --surface: 255 255 255; --raised: 233 233 238; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --accent: 0 98 214; --on-accent: 255 255 255; --save: 0 98 214; --ok: 26 115 48; --warn: 154 72 0; --bad: 200 0 24; --info: 0 98 214; --labels: 0 98 214; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .2); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); --accent-strong: 0 84 188; }
     html:root[data-theme="dark"] { --canvas: 0 0 0; --surface: 28 28 30; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --accent: 100 176 255; --on-accent: 0 20 46; --save: 0 98 214; --ok: 75 217 110; --warn: 255 179 64; --bad: 255 125 118; --info: 100 176 255; --labels: 100 176 255; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); --accent-strong: 120 188 255; }
     html body { font-family: -apple-system, 'SF Pro Text', Inter, Roboto, sans-serif; letter-spacing: -.01em; }
     html body .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
@@ -350,10 +350,16 @@
     html body #recentScansList { flex: 0 1 auto; border-radius: 1.375rem; background: rgb(var(--surface)); }
     #recentScansList > *, #catalogSearchResults > *, #scanHistorySearchResults > * { border: 0 !important; }
     #recentScansList > * + *, #catalogSearchResults > * + *, #scanHistorySearchResults > * + * { background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-position: 1rem 0; background-size: 100% 1px; }
-    html body #recentScansList > [role="button"] { min-height: 60px; padding: .5rem 1rem; }
-    html body .scan-name { font-size: 1.0625rem; line-height: 1.3125rem; }
+    html[data-theme="light"] #recentScansList { --line: rgba(60, 60, 67, .34); }
+    html body #recentScansList > [role="button"] { min-height: 48px; padding: .375rem 1rem; }
+    html body .scan-name { font-size: .875rem; line-height: 1.25; font-weight: 500; }
+    .scan-code > b { font-weight: 700; color: rgb(var(--ink)); }
+    html body #recentScansList .scan-value { font-size: 1.0625rem; }
+    html body #recentScansList .scan-value.is-price { font-size: .9375rem; }
+    html body #recentScansList .scan-value.is-changed { color: rgb(var(--warn)); }
+    .scan-euro { font-size: .75rem; font-weight: 500; color: rgb(var(--ink-mute)); }
     html body #recentScansList .text-xs { font-size: .8125rem; }
-    html body #recentScansList .whitespace-nowrap > p:first-child { font-size: 1.0625rem; }
+    html body #recentScansList .scan-code { font-size: .75rem; }
 
     /* Cilnes apakšā */
     #iosTabBar { padding: .5rem 16px max(.5rem, calc(env(safe-area-inset-bottom, 0px) - .5rem)); }
@@ -5627,6 +5633,24 @@
         !(/^\d{12}$/.test(ean) && isValidGtinChecksum(ean) && localCatalog.has(`0${ean}`));
     }
 
+    // Price before the worker's change, saved with the scan, so a later catalog price does not affect it.
+    // Older entries without it and items without a catalog price ('0.00') have nothing to compare with.
+    function getChangedBasePrice(scan) {
+      const base = Number(scan.basePrice), price = Number(scan.price);
+      if (scan.mode !== 'repricing' || !(base > 0) || !Number.isFinite(price)) return null;
+      return base.toFixed(2) === price.toFixed(2) ? null : { text: base.toFixed(2), isRaised: price > base };
+    }
+
+    // The last digits are what a worker compares with the shelf label, so they stand out.
+    function fillScanCode(element, ean) {
+      const code = String(ean || '');
+      const text = /^\d{13}$/.test(code) ? `${code[0]} ${code.slice(1, 7)} ${code.slice(7)}` : code;
+      if (!/^\d{8,14}$/.test(code)) { element.textContent = text; return; }
+      const tail = document.createElement('b');
+      tail.textContent = text.slice(-4);
+      element.replaceChildren(text.slice(0, -4), tail);
+    }
+
     function renderRecentScans() {
       const list = document.getElementById('recentScansList');
       const filtered = recentScansMemory.filter(x => x.mode === appMode);
@@ -5639,7 +5663,7 @@
       list.innerHTML = '';
       filtered.forEach(it => {
         const row = document.createElement('div');
-        row.className = "px-3 py-2 flex items-center gap-3 transition cursor-pointer active:bg-raised";
+        row.className = "px-3 py-1.5 flex items-center gap-3 transition cursor-pointer active:bg-raised";
         row.onclick = () => openEditModal(it.id);
 
         const timeStr = new Date(it.timestamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
@@ -5651,28 +5675,35 @@
         const priceText = `${it.price || '0.00'} €`;
         const isPriceMain = it.mode === 'repricing' || it.mode === 'labels';
         const missing = isScanMissingFromCatalog(it);
+        const changedBase = getChangedBasePrice(it);
+        const priceDescription = changedBase ? `${priceText}, iepriekš ${changedBase.text} €` : priceText;
+        const priceHtml = `${it.price || '0.00'} <span class="scan-euro">€</span>`;
+        // Price modes always have quantity 1, so the time or the previous price takes its place.
+        const secondaryHtml = changedBase
+          ? `<s>${changedBase.text} €</s> ${changedBase.isRaised ? '↑' : '↓'}`
+          : isPriceMain ? timeStr : priceText;
 
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
-        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceText}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai ${it.adminMissing ? 'izvēlētos' : 'labotu'}.`);
+        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceDescription}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai ${it.adminMissing ? 'izvēlētos' : 'labotu'}.`);
         // The value the worker checks (counted quantity, or the price in price modes) is the large one.
         row.innerHTML = `
           <div class="min-w-0 flex-1">
-            <p class="scan-name line-clamp-2 text-base leading-5 font-medium text-ink"></p>
-            <div class="mt-0.5 flex min-w-0 items-center gap-2">
-              <p class="scan-code shrink-0 text-xs leading-5 font-mono text-ink-mute"></p>
+            <p class="scan-name line-clamp-2 text-sm font-medium text-ink"></p>
+            <div class="flex min-w-0 flex-wrap items-center gap-x-2">
+              <p class="scan-code shrink-0 whitespace-nowrap text-xs leading-5 font-mono text-ink-mute"></p>
               ${missing ? '<span class="chip chip-warn">Nav bāzē</span>' : ''}
-              <span class="min-w-0 truncate text-xs leading-5 text-ink-mute">${timeStr}</span>
+              ${!isPriceMain || changedBase ? `<span class="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-ink-mute">${timeStr}</span>` : ''}
             </div>
           </div>
           <div class="shrink-0 whitespace-nowrap text-right font-mono tabular-nums">
-            <p class="text-base leading-5 font-semibold text-ink">${isPriceMain ? priceText : quantityText}</p>
-            <p class="text-xs leading-5 text-ink-soft">${isPriceMain ? quantityText : priceText}</p>
+            <p class="scan-value ${isPriceMain ? 'is-price' : ''} ${changedBase ? 'is-changed' : ''} text-base leading-5 font-semibold text-ink">${isPriceMain ? priceHtml : quantityText}</p>
+            <p class="text-xs leading-5 text-ink-soft">${secondaryHtml}</p>
           </div>
           ${syncStatus}
         `;
         row.querySelector('.scan-name').textContent = it.name;
-        row.querySelector('.scan-code').textContent = it.ean;
+        fillScanCode(row.querySelector('.scan-code'), it.ean);
         row.onkeydown = event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
@@ -6252,8 +6283,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.62';
-    const APP_UPDATE_SUMMARY = 'V2.62 — Jauns izskats ar gaišu un tumšu motīvu; režīmu cilnes ir ekrāna apakšā. Iekļauts arī kameras labojums.';
+    const APP_UPDATE_VERSION = '2.63';
+    const APP_UPDATE_SUMMARY = 'V2.63 — Pārskatāmāks skenējumu saraksts: izcelti EAN pēdējie četri cipari, un pārcenotajām precēm redzama iepriekšējā cena.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
