@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.69</title>
+  <title>EAN Skeneris Pro V2.70</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -2155,7 +2155,9 @@
 
     function triggerHaptic(type = 'short') {
       if (!navigator.vibrate) return;
-      if (type === 'short') navigator.vibrate(50);
+      // A keypad key: much shorter than a scan, and only when the key was accepted. Safari has no vibration.
+      if (type === 'key') navigator.vibrate(15);
+      else if (type === 'short') navigator.vibrate(50);
       else if (type === 'warning') navigator.vibrate([70, 50, 70]);
       else if (type === 'unknown') navigator.vibrate([160, 80, 160]);
     }
@@ -5716,13 +5718,16 @@
     function pressEanDigit(d) {
       if (manualEanValue.length >= 16) return;
       setManualEan(manualEanValue + d);
+      triggerHaptic('key');
     }
 
     function backspaceEanInput() {
+      if (manualEanValue) triggerHaptic('key');
       setManualEan(manualEanValue.slice(0, -1));
     }
 
     function clearEanInput() {
+      if (manualEanValue) triggerHaptic('key');
       setManualEan('');
     }
 
@@ -5828,6 +5833,13 @@
       confirmScan();
     }
 
+    // A digit that replaces the same preset value is accepted too, so only a delete with nothing to delete is silent.
+    function showKeypadValue(displayId, value, isDelete = false) {
+      const display = document.getElementById(displayId);
+      if (!isDelete || display.value !== value) triggerHaptic('key');
+      display.value = value;
+    }
+
     function pressQtyDigit(d) {
       let curVal = currentModalStep === 'qty' ? keypadQtyValue : keypadPriceValue;
       if (isKeypadResetOnNextDigit) {
@@ -5840,7 +5852,7 @@
       }
       if (currentModalStep === 'qty') keypadQtyValue = curVal;
       else keypadPriceValue = curVal;
-      document.getElementById('keypadDisplay').value = curVal;
+      showKeypadValue('keypadDisplay', curVal);
     }
 
     function pressQtyBackspace() {
@@ -5849,7 +5861,7 @@
       else { curVal = curVal.slice(0, -1); if (curVal === '' || curVal === '-') curVal = "0"; }
       if (currentModalStep === 'qty') keypadQtyValue = curVal;
       else keypadPriceValue = curVal;
-      document.getElementById('keypadDisplay').value = curVal;
+      showKeypadValue('keypadDisplay', curVal, true);
     }
 
     function addPresetQty(delta) {
@@ -5857,7 +5869,7 @@
       cur = Math.max(0.001, cur + delta);
       keypadQtyValue = Number.isInteger(cur) ? String(cur) : String(parseFloat(cur.toFixed(3)));
       isKeypadResetOnNextDigit = false;
-      if (currentModalStep === 'qty') document.getElementById('keypadDisplay').value = keypadQtyValue;
+      if (currentModalStep === 'qty') showKeypadValue('keypadDisplay', keypadQtyValue);
     }
 
     async function cancelScan() {
@@ -6202,7 +6214,7 @@
       }
       if (activeEditTarget === 'qty') editQtyValue = curVal;
       else editPriceValue = curVal;
-      document.getElementById('editKeypadDisplay').value = curVal;
+      showKeypadValue('editKeypadDisplay', curVal);
     }
 
     function pressEditBackspace() {
@@ -6211,7 +6223,7 @@
       else { curVal = curVal.slice(0, -1); if (curVal === '' || curVal === '-') curVal = "0"; }
       if (activeEditTarget === 'qty') editQtyValue = curVal;
       else editPriceValue = curVal;
-      document.getElementById('editKeypadDisplay').value = curVal;
+      showKeypadValue('editKeypadDisplay', curVal, true);
     }
 
     function closeEditModal() {
@@ -6621,8 +6633,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.69';
-    const APP_UPDATE_SUMMARY = 'V2.69 — iPad kamera vairs nav pietuvināta: kameras logā redzams plašāks skats.';
+    const APP_UPDATE_VERSION = '2.70';
+    const APP_UPDATE_SUMMARY = 'V2.70 — Android telefonos ciparnīcas taustiņi īsi novibrē, ievadot daudzumu, cenu vai kodu.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
