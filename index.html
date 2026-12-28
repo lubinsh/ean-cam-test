@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EAN Skeneris Pro V2.71</title>
+  <title>EAN Skeneris Pro V2.72</title>
 
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -168,8 +168,12 @@
     #scanHistorySearchResults:not(:has(*)) { padding: 2rem 0; text-align: center; font-size: .875rem; color: rgb(var(--ink-mute)); }
     #toastScanOverlay { background: #047857; color: #fff; }
     #toastScanQty { flex: none; white-space: nowrap; }
+    #toastScanSub.is-weight { font-size: 1.25rem; line-height: 1.625rem; font-weight: 700; }
+    #toastScanUndo { flex: none; min-width: 5rem; min-height: 48px; padding: 0 1rem; border: 1.5px solid currentColor; border-radius: 999px; font-size: 1rem; font-weight: 600; pointer-events: auto; touch-action: manipulation; }
+    #toastScanUndo:active { opacity: .7; }
+    #toastScanUndo:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     #toastScanQty.is-price { padding: 0; background: none; font-size: 1.75rem; line-height: 2rem; }
-    #toastScanOverlay.is-warning { background: #fbbf24; color: #1c1300; }
+    #toastScanOverlay.is-warning { background: rgb(var(--warn)); color: rgb(var(--on-warn)); }
     /* iOS lietotnē statusa joslas teksts vienmēr ir balts, tāpēc zem tās paliek tumšs fons. */
     :root[data-theme="light"] body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: #14161c; pointer-events: none; }
     .laser-viewport { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 1; }
@@ -312,10 +316,12 @@
     #cameraBoxContainer.camera-disabled > #storeQrScanOverlay,
     #cameraBoxContainer.camera-disabled > #cameraSleepOverlay,
     #cameraBoxContainer.camera-disabled > #cameraPausedOverlay,
-    #cameraBoxContainer.camera-disabled > #cameraManualOverlay,
-    #cameraBoxContainer.camera-disabled > #toastScanOverlay {
+    #cameraBoxContainer.camera-disabled > #cameraManualOverlay {
       display: none !important;
     }
+    /* The low bar is too small for an answer to a typed code, so it lies over the header. */
+    #cameraBoxContainer.camera-disabled > #toastScanOverlay { position: fixed; top: calc(env(safe-area-inset-top, 0px) + .5rem); z-index: 40; }
+    #cameraBoxContainer.camera-disabled > #cameraOffPrompt { z-index: 30; }
     /* === iOS stils: tikai izskats, pārklāj augstāk esošos pamata stilus un krāsas. === */
     html:root { --canvas: 255 255 255; --surface: 255 255 255; --raised: 238 238 242; --field: 255 255 255; --ink: 0 0 0; --ink-soft: 60 60 67; --ink-mute: 99 99 104; --warn-tint: 255 149 0; --line: rgba(60, 60, 67, .24); --scrim: rgba(0, 0, 0, .4); --sheet: 242 242 247; --cell: 255 255 255; --fill: rgba(118, 118, 128, .14); }
     html:root[data-theme="dark"] { --canvas: 14 15 18; --surface: 14 15 18; --raised: 58 58 60; --field: 44 44 46; --ink: 255 255 255; --ink-soft: 209 209 214; --ink-mute: 165 165 172; --warn-tint: 255 159 10; --line: rgba(120, 120, 128, .42); --scrim: rgba(0, 0, 0, .6); --sheet: 28 28 30; --cell: 44 44 46; --fill: rgba(118, 118, 128, .32); }
@@ -419,6 +425,7 @@
     #unknownCodeAddBtn { box-shadow: inset 0 0 0 1.5px rgb(var(--warn) / .55); }
     .unknown-code { font-size: 1.625rem; line-height: 2rem; font-variant-numeric: tabular-nums; }
     html body .unknown-code > b { font-weight: 700; color: rgb(var(--ink)); }
+    .code-part + .code-part { margin-left: .35em; }
     #catalogSearchResults, #scanHistorySearchResults { flex: 0 1 auto; padding: 0; border-radius: 1.25rem; background: rgb(var(--cell)); }
     #catalogSearchResults > *, #scanHistorySearchResults > * { margin: 0 !important; }
     #catalogSearchResults > :not(p), #scanHistorySearchResults > :not(p) { padding: .5rem 1rem !important; }
@@ -497,6 +504,8 @@
     #appDialogCancel { background: var(--fill); color: rgb(var(--ink)); }
     #appDialogOk { background: rgb(var(--action)); color: rgb(var(--on-action)); }
     #appDialogOk.is-danger { background: #dc2626; color: #fff; }
+    .is-cancel-main > #appDialogCancel { background: rgb(var(--action)); color: rgb(var(--on-action)); }
+    .is-cancel-main > #appDialogOk { background: var(--fill); color: rgb(var(--ink)); }
     .app-dialog-actions button:active { opacity: .7; }
 
     html body #modalItemPrice, html body #catalogSearchResults .shrink-0 > span { padding: 0; border: 0; background: none; color: rgb(var(--ink)); }
@@ -746,6 +755,7 @@
           <p id="toastScanStock" class="hidden text-sm font-semibold mt-1"></p>
         </div>
         <span id="toastScanQty" class="px-2.5 py-1 bg-black/25 rounded-lg text-base font-mono font-semibold">+1</span>
+        <button type="button" id="toastScanUndo" class="hidden" aria-label="Atcelt pieskaitīto paku">Atcelt</button>
       </div>
 
       <button type="button" id="cameraOffPrompt" onclick="toggleCameraPower()" class="hidden absolute inset-0 z-50 flex items-center justify-center gap-3 bg-surface px-4 text-left transition active:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action" aria-label="Kamera izslēgta • Pieskaries, lai ieslēgtu">
@@ -1002,6 +1012,7 @@
       </div>
       <div class="rounded-xl border border-line bg-field px-2 py-3 text-center">
         <p id="unknownCodeValue" class="unknown-code break-all font-mono text-ink"></p>
+        <p id="unknownCodeWeight" class="hidden mt-1 text-sm font-semibold tabular-nums text-ink"></p>
         <p id="unknownCodeFormat" class="mt-1 text-sm font-medium text-ink-soft"></p>
       </div>
       <p id="unknownCodeShortWarning" class="hidden flex items-start gap-2 px-2 text-sm font-semibold leading-snug text-warn"><svg class="ico h-5 w-5 shrink-0" aria-hidden="true"><use href="#i-alert"></use></svg><span>Pārbaudi ciparus uz iepakojuma — īss vai rets kods</span></p>
@@ -1052,6 +1063,7 @@
         </div>
         <p id="modalItemEan" class="scan-code text-sm font-mono text-ink-mute">0000000000000</p>
         <p id="qtyModalStockInfo" class="hidden text-sm font-semibold text-ink-soft"></p>
+        <p id="qtyModalNote" class="hidden text-sm font-semibold text-warn"></p>
       </div>
 
       <div id="unknownItemBlock" class="hidden space-y-2.5 p-2.5 rounded-xl bg-warn-tint/15 border border-warn/30">
@@ -1182,6 +1194,10 @@
             <p class="setting-label">Veikala nosaukums</p>
             <p id="settingStoreName" class="setting-value"></p>
           </div>
+          <div>
+            <p class="setting-label">Sveramo preču noteikumi</p>
+            <p id="settingWeightRules" class="setting-value"></p>
+          </div>
         </div>
         <div class="p-3 rounded-xl bg-raised border border-line">
           <div class="setting-pick">
@@ -1240,7 +1256,7 @@
 <div class="acts"><span class="help-num">5</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-keyboard"></use></svg>Kods</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg>Meklēt</span><span>EAN / UPC</span></div>
 <div><span class="help-num">6</span><span class="grow">Pēdējās preces</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-history"></use></svg><span class="text-bad"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg></span></div>
 <div class="tabs"><span class="help-num">7</span><span class="on"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg>Inventūra</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-tag"></use></svg>Cenu zīmes</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-coins"></use></svg>Pārcenošana</span><span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg>Pārbaude</span></div>
-</div><ul class="help-rows"><li><span class="help-num">1</span><div><b>Tavs vārds un savienojums.</b> Pieskaries, ja jāprasa atļauja vai jāmaina vārds.</div></li><li><span class="help-num">2</span><div><b>Pogas pēc kārtas:</b> atjaunot savienojumu, kamera, zibspuldze, cita kamera, iestatījumi.</div></li><li><span class="help-num">3</span><div><b>Veikals.</b> Lai to mainītu, noskenē cita veikala QR kodu.</div></li><li><span class="help-num">4</span><div><b>Kamera.</b> Turi svītrkodu rāmī.</div></li><li><span class="help-num">5</span><div><b>Ja kods neskenējas:</b> ieraksti to ar roku vai atrodi preci pēc nosaukuma.</div></li><li><span class="help-num">6</span><div><b>Saraksts.</b> Pieskaries precei, lai to labotu.</div></li><li><span class="help-num">7</span><div><b>Darba režīmi.</b> Krāsaina ir tā cilne, kurā tu strādā.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><span>Četri darba režīmi</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="mode-tile" data-mode="inventory"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-package"></use></svg></span><div><b>Inventūra.</b> Noskenē preci un ieraksti daudzumu.</div></li><li><span class="mode-tile" data-mode="labels"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-tag"></use></svg></span><div><b>Cenu zīmes.</b> Noskenē preci, un tā uzreiz ir sarakstā. Katra prece tikai vienreiz.</div></li><li><span class="mode-tile" data-mode="repricing"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-coins"></use></svg></span><div><b>Pārcenošana.</b> Noskenē preci un ieraksti jauno cenu.</div></li><li><span class="mode-tile" data-mode="pricecheck"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-search"></use></svg></span><div><b>Pārbaude.</b> Parāda cenu. Datoram neko nesūta.</div></li></ul><p class="help-note">Slēdzene pie režīma nozīmē, ka datorā vēl nav atļauta piekļuve. Pieskaries režīmam, lai to pieprasītu.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-keyboard"></use></svg><span>Izlabot vai izdzēst preci</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="help-num">1</span><div>Pieskaries precei sarakstā.</div></li><li><span class="help-num">2</span><div>Ieraksti pareizo skaitli un spied <b>Saglabāt</b>. Lai preci noņemtu, spied <b>Dzēst</b> pie tās nosaukuma.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-history"></use></svg><div><b>Labot vecāku</b> atrod inventūras preces, kuru vairs nav pēdējo 50 sarakstā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg><div><b>Miskaste</b> notīra sarakstu tikai šajā tālrunī. Dati datorā paliek.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><span>Kods nav atrasts bāzē</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><p>Skeneris pajautā, pirms pievieno nezināmu preci. Salīdzini ciparus ar iepakojumu.</p><div class="mt-3"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><div><b>Skenēt vēlreiz</b> — ja cipari nesakrīt.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg><div><b>Meklēt pēc nosaukuma</b> — ja prece bāzē varētu būt ar citu kodu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><div><b>Tomēr pievienot</b> — tikai ja cipari sakrīt un preces bāzē tiešām nav.</div></li></ul></div></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><span>Kamera un skenēšana</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-moon"></use></svg><div>Pēc 30 sekundēm bez darbības kamera iemieg. Pieskaries tai, lai turpinātu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg><div>Tumšā vietā ieslēdz zibspuldzi.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-barcode"></use></svg><div><b>EAN / UPC</b> uz 20 sekundēm ļauj noskenēt vienu citu kodu, piemēram, no kastes.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg><span>Vai viss ir nosūtīts?</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="text-ok" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg></span><div><b>Ķeksītis</b> — dators preci ir saņēmis.</div></li><li><span class="text-warn" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-clock"></use></svg></span><div><b>Pulkstenis</b> — prece vēl gaida nosūtīšanu. Skaits redzams arī pie tava vārda.</div></li></ul><p class="help-note">Bez interneta var turpināt skenēt. Preces nosūtīsies, kad savienojums atjaunosies.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Ja kaut kas nestrādā</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><div><b>Nav savienojuma</b> — pārbaudi internetu un spied atjaunošanas pogu augšā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lock"></use></svg><div><b>Režīmi ir slēgti</b> — palūdz datorā nospiest «Atļaut».</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><div><b>Vecas cenas vai trūkst preču</b> — palūdz no datora izsūtīt bāzi tālruņiem.</div></li></ul></div></details></div>
+</div><ul class="help-rows"><li><span class="help-num">1</span><div><b>Tavs vārds un savienojums.</b> Pieskaries, ja jāprasa atļauja vai jāmaina vārds.</div></li><li><span class="help-num">2</span><div><b>Pogas pēc kārtas:</b> atjaunot savienojumu, kamera, zibspuldze, cita kamera, iestatījumi.</div></li><li><span class="help-num">3</span><div><b>Veikals.</b> Lai to mainītu, noskenē cita veikala QR kodu.</div></li><li><span class="help-num">4</span><div><b>Kamera.</b> Turi svītrkodu rāmī.</div></li><li><span class="help-num">5</span><div><b>Ja kods neskenējas:</b> ieraksti to ar roku vai atrodi preci pēc nosaukuma.</div></li><li><span class="help-num">6</span><div><b>Saraksts.</b> Pieskaries precei, lai to labotu.</div></li><li><span class="help-num">7</span><div><b>Darba režīmi.</b> Krāsaina ir tā cilne, kurā tu strādā.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><span>Četri darba režīmi</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="mode-tile" data-mode="inventory"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-package"></use></svg></span><div><b>Inventūra.</b> Noskenē preci un ieraksti daudzumu.</div></li><li><span class="mode-tile" data-mode="labels"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-tag"></use></svg></span><div><b>Cenu zīmes.</b> Noskenē preci, un tā uzreiz ir sarakstā. Katra prece tikai vienreiz.</div></li><li><span class="mode-tile" data-mode="repricing"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-coins"></use></svg></span><div><b>Pārcenošana.</b> Noskenē preci un ieraksti jauno cenu.</div></li><li><span class="mode-tile" data-mode="pricecheck"><svg class="ico h-4 w-4" aria-hidden="true"><use href="#i-search"></use></svg></span><div><b>Pārbaude.</b> Parāda cenu. Datoram neko nesūta.</div></li></ul><p class="help-note">Slēdzene pie režīma nozīmē, ka datorā vēl nav atļauta piekļuve. Pieskaries režīmam, lai to pieprasītu.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><span>Sveramās preces</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="help-num">1</span><div><b>Inventūra.</b> Noskenē svaru etiķeti, un svars pieskaitās pats. Vienas preces pakas ir vienā rindā.</div></li><li><span class="help-num">2</span><div>Pieskaitīji lieku paku? Zaļajā paziņojumā spied <b>Atcelt</b>. Vēlāk pieskaries precei sarakstā un izvēlies paku.</div></li><li><span class="help-num">3</span><div>Nākamā paka ar tādu pašu svaru: paņem pirmo no kameras nost uz 2 sekundēm, tad skenē. Skaties, vai paku skaits pieauga.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><div><b>Pārbaudi svaru</b> — paka ir neparasti smaga. Salīdzini ar etiķeti un tikai tad spied <b>Pieskaitīt</b>.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg><div><b>Pārbaude</b> parāda kilograma cenu un šīs pakas cenu.</div></li></ul><p class="help-note">Ja skeneris svaru nepazīst, palūdz datorā pārbaudīt sveramo preču noteikumus. Vai tie ir saņemti, redzi iestatījumos.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-keyboard"></use></svg><span>Izlabot vai izdzēst preci</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="help-num">1</span><div>Pieskaries precei sarakstā.</div></li><li><span class="help-num">2</span><div>Ieraksti pareizo skaitli un spied <b>Saglabāt</b>. Lai preci noņemtu, spied <b>Dzēst</b> pie tās nosaukuma.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-history"></use></svg><div><b>Labot vecāku</b> atrod inventūras preces, kuru vairs nav pēdējo 50 sarakstā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-trash"></use></svg><div><b>Miskaste</b> notīra sarakstu tikai šajā tālrunī. Dati datorā paliek.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><span>Kods nav atrasts bāzē</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><p>Skeneris pajautā, pirms pievieno nezināmu preci. Salīdzini ciparus ar iepakojumu.</p><div class="mt-3"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><div><b>Skenēt vēlreiz</b> — ja cipari nesakrīt.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-search"></use></svg><div><b>Meklēt pēc nosaukuma</b> — ja prece bāzē varētu būt ar citu kodu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-alert"></use></svg><div><b>Tomēr pievienot</b> — tikai ja cipari sakrīt un preces bāzē tiešām nav.</div></li></ul></div></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-camera"></use></svg><span>Kamera un skenēšana</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-moon"></use></svg><div>Pēc 30 sekundēm bez darbības kamera iemieg. Pieskaries tai, lai turpinātu.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-torch"></use></svg><div>Tumšā vietā ieslēdz zibspuldzi.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-barcode"></use></svg><div><b>EAN / UPC</b> uz 20 sekundēm ļauj noskenēt vienu citu kodu, piemēram, no kastes.</div></li></ul></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg><span>Vai viss ir nosūtīts?</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><span class="text-ok" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-check"></use></svg></span><div><b>Ķeksītis</b> — dators preci ir saņēmis.</div></li><li><span class="text-warn" style="justify-self:center"><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-clock"></use></svg></span><div><b>Pulkstenis</b> — prece vēl gaida nosūtīšanu. Skaits redzams arī pie tava vārda.</div></li></ul><p class="help-note">Bez interneta var turpināt skenēt. Preces nosūtīsies, kad savienojums atjaunosies.</p></div></details><details name="helpTopic"><summary><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Ja kaut kas nestrādā</span><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><div class="help-body"><ul class="help-rows"><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-refresh"></use></svg><div><b>Nav savienojuma</b> — pārbaudi internetu un spied atjaunošanas pogu augšā.</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-lock"></use></svg><div><b>Režīmi ir slēgti</b> — palūdz datorā nospiest «Atļaut».</div></li><li><svg class="ico h-5 w-5" aria-hidden="true"><use href="#i-package"></use></svg><div><b>Vecas cenas vai trūkst preču</b> — palūdz no datora izsūtīt bāzi tālruņiem.</div></li></ul></div></details></div>
         <button type="button" onclick="openWhatsNew()" class="mt-3 w-full h-12 text-action text-base font-semibold bg-raised">Kas mainījies jaunajā versijā</button>
       </div>
     </div>
@@ -1295,6 +1311,7 @@
 
     function isAppDialogOpen() { return appDialogQueue.length > 0; }
 
+    // isCancelMain: the safe answer looks like the main one, for questions where the usual answer is "no".
     function openAppDialog(request) {
       const isNotice = !request.cancelLabel;
       const same = isNotice && appDialogQueue.find(item => !item.cancelLabel && item.title === request.title && item.message === request.message);
@@ -1320,6 +1337,7 @@
         cancel.classList.toggle('hidden', !item.cancelLabel);
         ok.textContent = item.okLabel || 'Labi';
         ok.classList.toggle('is-danger', Boolean(item.danger));
+        ok.parentElement.classList.toggle('is-cancel-main', Boolean(item.isCancelMain));
       }
       const wasOpen = !dialog.classList.contains('hidden');
       dialog.classList.toggle('hidden', !item);
@@ -1387,6 +1405,9 @@
 
     function closeSelectSheet() {
       document.getElementById('selectSheet').classList.add('hidden');
+      if (isAnyModalOpen()) return;
+      resetActivityTimer();
+      startCameraWithSelectedLens();
     }
 
     // Raise only when the «Kas mainījies» list changes so much that every worker must see it once, not with each app version.
@@ -1543,6 +1564,10 @@
     });
     const PHONE_STOCK_DISPLAY_MODES = Object.keys(PHONE_STOCK_DISPLAY_DEFAULTS);
     let phoneStockDisplayModes = { ...PHONE_STOCK_DISPLAY_DEFAULTS };
+    const WEIGHT_RULES_STORAGE_KEY = 'ean_weight_rules_v1';
+    // The order in which `auto` looks for the product; Admin tests its sample labels in the same order.
+    const WEIGHT_MATCH_MODES = ['ean13_zero', 'prefix_code', 'code', 'code_trimmed'];
+    let weightRules = null;
 
     (function reconcileRoomState() {
       try {
@@ -1574,36 +1599,51 @@
     let lastQueueReconcileAt = 0;
 
     const RECENT_SCAN_LIMIT = 50;
+    const PACKAGE_GROUP_GAP_MS = 12 * 60 * 60000;
+    const PACKAGE_REPEAT_MS = 1500;
+    const PACKAGE_TOAST_MS = 5000;
     let recentScansMemory = [];
     let scanHistorySearchEntries = [];
     let currentMissingScanId = null;
     let isPriceCheckChosen = false;
     let isSavingScan = false;
-    function getRecentScansForRoom(scans, roomId) {
+    // Rows of the list, newest first. Every weighed package is a scan of its own, so none is lost or counted twice,
+    // but the packages of one product share a row. A long pause means another stocktaking, which starts a new row.
+    function getScanRows(scans) {
+      const rows = [];
+      const packageRows = new Map();
+      scans.forEach(scan => {
+        const row = scan.isPackage && !scan.adminMissing ? packageRows.get(scan.ean) : null;
+        if (row && row.at(-1).timestamp - scan.timestamp < PACKAGE_GROUP_GAP_MS) {
+          row.push(scan);
+          return;
+        }
+        const next = [scan];
+        if (scan.isPackage && !scan.adminMissing) packageRows.set(scan.ean, next);
+        rows.push(next);
+      });
+      return rows;
+    }
+
+    function limitRecentScans(scans) {
       const modeCounts = new Map();
-      return scans
+      return getScanRows(scans).filter(([scan]) => {
+        if (scan.adminMissing) return true;
+        const count = modeCounts.get(scan.mode) || 0;
+        if (count >= RECENT_SCAN_LIMIT) return false;
+        modeCounts.set(scan.mode, count + 1);
+        return true;
+      }).flat();
+    }
+
+    function getRecentScansForRoom(scans, roomId) {
+      return limitRecentScans(scans
         .filter(scan => !scan.storeRoomId || scan.storeRoomId === roomId)
-        .sort((a, b) => b.timestamp - a.timestamp)
-        .filter(scan => {
-          if (scan.adminMissing) return true;
-          const count = modeCounts.get(scan.mode) || 0;
-          if (count >= RECENT_SCAN_LIMIT) return false;
-          modeCounts.set(scan.mode, count + 1);
-          return true;
-        });
+        .sort((a, b) => b.timestamp - a.timestamp));
     }
 
     function rememberRecentScan(scan) {
-      recentScansMemory.unshift(scan);
-      let retainedForMode = 0;
-      for (let index = 0; index < recentScansMemory.length; index++) {
-        if (recentScansMemory[index].mode !== scan.mode || recentScansMemory[index].adminMissing) continue;
-        retainedForMode++;
-        if (retainedForMode > RECENT_SCAN_LIMIT) {
-          recentScansMemory.splice(index, 1);
-          break;
-        }
-      }
+      recentScansMemory = limitRecentScans([scan, ...recentScansMemory]);
     }
 
     let isScanCooldown = false;
@@ -1611,6 +1651,8 @@
     let lastScannedTime = 0;
     let lastPriceCheckCode = '';
     let lastPriceCheckSeenAt = 0;
+    // Scale labels that count again only after they have been out of view.
+    const countedLabels = new Map();
     let pendingUnknownScan = null;
     let isSavingUnknownLabel = false;
 
@@ -2241,7 +2283,7 @@
     }
 
     function isAnyModalOpen() {
-      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal', 'helpModal', 'whatsNewModal'];
+      const modalIds = ['pendingApprovalModal', 'workerLoginModal', 'storeSetupModal', 'catalogSearchModal', 'barcodeDisplayModal', 'scanHistorySearchModal', 'manualEanModal', 'unknownCodeModal', 'missingScanModal', 'qtyModal', 'editModal', 'settingsModal', 'diagnosticModal', 'helpModal', 'whatsNewModal', 'selectSheet'];
       return modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -3189,6 +3231,117 @@
       return true;
     }
 
+    // The brokers are public, so the message is used only when every part of it is right.
+    function normalizeWeightRules(value) {
+      const isObject = item => typeof item === 'object' && item !== null && !Array.isArray(item);
+      const isWithin = (number, min, max) => Number.isInteger(number) && number >= min && number <= max;
+      if (!isObject(value) || value.version !== 1) throw new Error('nezināma versija');
+      const time = typeof value.updatedAt === 'string' ? new Date(value.updatedAt) : null;
+      if (!time || Number.isNaN(time.getTime()) || time.toISOString() !== value.updatedAt) throw new Error('nederīgs laiks');
+      if (typeof value.maxKgWarning !== 'number' || !(value.maxKgWarning > 0 && value.maxKgWarning < 100)) throw new Error('nederīgs svara limits');
+      if (!Array.isArray(value.rules) || value.rules.length > 100) throw new Error('nederīgs noteikumu saraksts');
+      const rules = value.rules.map(rule => {
+        const isValid = isObject(rule) && typeof rule.enabled === 'boolean' && typeof rule.skipCheck === 'boolean' &&
+          typeof rule.prefix === 'string' && /^\d{2,3}$/.test(rule.prefix) &&
+          isWithin(rule.codeLen, 4, 6) && isWithin(rule.weightLen, 4, 5) &&
+          rule.prefix.length + rule.codeLen + (rule.skipCheck ? 1 : 0) + rule.weightLen === 12 &&
+          [1000, 100, 10].includes(rule.weightDiv) && rule.type === 'weight' &&
+          (rule.matchMode === 'auto' || WEIGHT_MATCH_MODES.includes(rule.matchMode));
+        if (!isValid) throw new Error('nederīgs noteikums');
+        return {
+          enabled: rule.enabled, prefix: rule.prefix, codeLen: rule.codeLen, skipCheck: rule.skipCheck, weightLen: rule.weightLen,
+          weightDiv: rule.weightDiv, type: 'weight', matchMode: rule.matchMode, stripLeadingZeros: rule.stripLeadingZeros !== false
+        };
+      });
+      return { version: 1, updatedAt: value.updatedAt, maxKgWarning: value.maxKgWarning, rules };
+    }
+
+    // Only the rules of the current shop are kept: the same prefix can mean something else in another shop.
+    function loadWeightRules() {
+      weightRules = null;
+      countedLabels.clear();
+      try {
+        const saved = JSON.parse(localStorage.getItem(WEIGHT_RULES_STORAGE_KEY) || 'null');
+        if (saved?.roomId === getRoomId()) weightRules = normalizeWeightRules(saved.rules);
+        else localStorage.removeItem(WEIGHT_RULES_STORAGE_KEY);
+      } catch (error) {
+        console.error('Neizdevās ielādēt sveramo preču noteikumus:', error);
+      }
+      renderWeightRulesInfo();
+    }
+
+    function applyWeightRules(payload) {
+      let next;
+      try {
+        next = normalizeWeightRules(payload);
+        // A time far ahead would block every later change.
+        if (Date.parse(next.updatedAt) > Date.now() + 24 * 60 * 60000) throw new Error('laiks ir nākotnē');
+      } catch (error) {
+        console.warn('Sveramo preču noteikumi nav pieņemti; paliek iepriekšējie:', error.message);
+        return;
+      }
+      // Each broker keeps its own copy, and one of them can be older.
+      if (weightRules && next.updatedAt < weightRules.updatedAt) return;
+      weightRules = next;
+      try {
+        localStorage.setItem(WEIGHT_RULES_STORAGE_KEY, JSON.stringify({ roomId: getRoomId(), rules: next }));
+      } catch (error) {
+        console.error('Neizdevās saglabāt sveramo preču noteikumus:', error);
+      }
+      renderWeightRulesInfo();
+    }
+
+    function renderWeightRulesInfo() {
+      const rules = weightRules?.rules || [];
+      const active = rules.filter(rule => rule.enabled).length;
+      const isSingular = active % 10 === 1 && active % 100 !== 11;
+      document.getElementById('settingWeightRules').textContent = active ? `${active} ${isSingular ? 'aktīvs' : 'aktīvi'}`
+        : rules.length ? 'Visi izslēgti' : 'Nav iestatīti';
+    }
+
+    // Reads a scale label by the enabled rules, the longest prefix first. Weight is counted in whole grams only.
+    function splitWeightLabel(code, format) {
+      const digits = format === 'upc_a' ? `0${code.slice(-12)}` : code;
+      if (!['ean_13', 'upc_a'].includes(format) || !/^\d{13}$/.test(digits)) return [];
+      return (weightRules?.rules || [])
+        .filter(rule => rule.enabled && digits.startsWith(rule.prefix))
+        .sort((a, b) => b.prefix.length - a.prefix.length)
+        .map(rule => {
+          const weight = digits.slice(12 - rule.weightLen, 12);
+          return {
+            digits, rule, prefix: rule.prefix, weight, ean: '',
+            code: digits.slice(rule.prefix.length, rule.prefix.length + rule.codeLen),
+            grams: Math.round(parseInt(weight, 10) * (1000 / rule.weightDiv))
+          };
+        });
+    }
+
+    function findWeightProduct({ rule, prefix, code }) {
+      const zeroed = (prefix + code).padEnd(12, '0');
+      const codes = {
+        ean13_zero: zeroed + getGtinCheckDigit(zeroed),
+        prefix_code: prefix + code,
+        code,
+        code_trimmed: code.replace(/^0+/, '')
+      };
+      const modes = rule.matchMode === 'auto'
+        ? WEIGHT_MATCH_MODES.filter(mode => mode !== 'code_trimmed' || rule.stripLeadingZeros) : [rule.matchMode];
+      return modes.map(mode => codes[mode]).find(ean => ean && localCatalog.has(ean)) || '';
+    }
+
+    // The label with the catalog code of its product in `ean`, or with '' when the product is not found.
+    // A code that is in the catalog as it is belongs to an ordinary product, whatever its prefix.
+    function readWeightLabel(code, format) {
+      const labels = splitWeightLabel(code, format);
+      if (!labels.length || localCatalog.has(getCatalogEan(code, format))) return null;
+      if (isCatalogLoaded()) labels.forEach(label => { label.ean = findWeightProduct(label); });
+      return labels.find(label => label.ean) || labels[0];
+    }
+
+    function toGrams(kg) { return Math.round(Number(kg) * 1000); }
+
+    function formatKg(grams) { return `${(grams / 1000).toFixed(3)} kg`; }
+
     function getPhoneStockDisplayText(item, mode) {
       if (!item || phoneStockDisplayModes[mode] !== true) return null;
       const rawStock = item.atlikums;
@@ -3673,7 +3826,8 @@
         `${EAN_ENV.channel}/${roomId}/catalog`, `${EAN_ENV.channel}/${roomId}/ack/${deviceId}`,
         `${EAN_ENV.channel}/${roomId}/catalog/${deviceId}`, `${EAN_ENV.channel}/${roomId}/catalog_ack`,
         `${EAN_ENV.channel}/${roomId}/auth/${deviceId}`, `${EAN_ENV.channel}/${roomId}/auth_revoke`,
-        `${EAN_ENV.channel}/${roomId}/price_update`, `${EAN_ENV.channel}/${roomId}/auth_setting`
+        `${EAN_ENV.channel}/${roomId}/price_update`, `${EAN_ENV.channel}/${roomId}/auth_setting`,
+        `${EAN_ENV.channel}/${roomId}/weight_rules`
       ];
 
       const heartbeat = async () => {
@@ -3710,6 +3864,10 @@
             const payload = JSON.parse(msg.toString());
             // Any answer means Admin is there again: send everything that waits without the pause.
             if (topic.endsWith(`/ack/${deviceId}`) || topic.endsWith(`/auth/${deviceId}`)) queueSendTries.clear();
+            if (topic.endsWith('/weight_rules')) {
+              if (topic === `${EAN_ENV.channel}/${getRoomId()}/weight_rules`) applyWeightRules(payload);
+              return;
+            }
             if (topic.endsWith('/auth_setting')) {
               if (topic === `${EAN_ENV.channel}/${getRoomId()}/auth_setting` &&
                   Object.prototype.hasOwnProperty.call(payload, 'stockDisplayModes')) {
@@ -3828,6 +3986,7 @@
       });
     }
 
+    // isPackage only shapes the list on this phone and is not a part of the message.
     function makeOutboxItem(type, payload) {
       const opId = payload.opId || `op-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const roomId = payload.storeRoomId || getRoomId();
@@ -3835,7 +3994,7 @@
         opId,
         type,
         roomId,
-        payload: { ...payload, storeRoomId: roomId, opId, opType: type, deviceId: getDeviceId(), workerName: getWorkerName() },
+        payload: { ...payload, isPackage: undefined, storeRoomId: roomId, opId, opType: type, deviceId: getDeviceId(), workerName: getWorkerName() },
         createdAt: Date.now(),
         attempts: 0,
         status: 'queued'
@@ -4020,7 +4179,7 @@
       currentMissingScanId = scan.id;
       document.getElementById('missingScanName').textContent = scan.name || 'Nezināma prece';
       const value = scan.mode === 'inventory'
-        ? `${scan.qty} ${Number.isInteger(scan.qty) ? 'gab.' : 'kg'}`
+        ? (scan.isPackage ? formatKg(toGrams(scan.qty)) : `${scan.qty} ${Number.isInteger(scan.qty) ? 'gab.' : 'kg'}`)
         : `${scan.price || '0.00'} €`;
       document.getElementById('missingScanDetails').textContent = `${scan.ean} • ${value}`;
       document.getElementById('missingScanModal').classList.remove('hidden');
@@ -4524,13 +4683,16 @@
       updateBarcodeFilterUI();
     }
 
-    function isValidGtinChecksum(code) {
-      if (!/^\d+$/.test(code) || code.length < 2) return false;
+    function getGtinCheckDigit(digits) {
       let sum = 0;
-      for (let i = code.length - 2, weight = 3; i >= 0; i--, weight = weight === 3 ? 1 : 3) {
-        sum += Number(code[i]) * weight;
+      for (let i = digits.length - 1, weight = 3; i >= 0; i--, weight = weight === 3 ? 1 : 3) {
+        sum += Number(digits[i]) * weight;
       }
-      return (10 - sum % 10) % 10 === Number(code[code.length - 1]);
+      return (10 - sum % 10) % 10;
+    }
+
+    function isValidGtinChecksum(code) {
+      return /^\d{2,}$/.test(code) && getGtinCheckDigit(code.slice(0, -1)) === Number(code.at(-1));
     }
 
     function expandUpcEToUpcA(code) {
@@ -4820,6 +4982,7 @@
       if (generation !== cameraController.generation) return;
 
       isCameraRunning = true;
+      holdCountedLabels();
       clearCameraSleep();
       resetActivityTimer();
       updateWakeLock();
@@ -4847,6 +5010,7 @@
           detectorFailures = 0;
           isDetectorProven = true;
           if (generation !== cameraController.generation || cameraController.paused || filterGeneration !== barcodeFilterGeneration) return;
+          keepLabelsInView(results.map(item => item.rawValue));
           const result = isScanningStoreQr ? results.find(item => item.rawValue) : pickFrameBarcode(results, input);
           if (!result) {
             pendingBarcodeConfirmation = null;
@@ -5005,6 +5169,7 @@
         return;
       }
       isCameraRunning = true;
+      holdCountedLabels();
       clearCameraSleep();
       resetActivityTimer();
       updateWakeLock();
@@ -5025,6 +5190,7 @@
       localStorage.setItem('ean_camera_enabled', isCameraManuallyDisabled ? 'false' : 'true');
       updateCameraControlUI();
       if (isCameraManuallyDisabled) {
+        dismissScanToast();
         await stopCameraSafely();
         return;
       }
@@ -5071,6 +5237,7 @@
       document.getElementById('cameraPausedOverlay').classList.add('hidden');
       document.getElementById('scanLaserLine').classList.remove('hidden');
       cameraController.paused = false;
+      holdCountedLabels();
       updateBarcodeFilterUI();
       if (cameraController.engine === 'native' && isCameraRunning) {
         const generation = cameraController.generation;
@@ -5257,6 +5424,7 @@
         localStorage.setItem('ean_store_display_name', store.storeName);
         recordStoreQrPairing(store.roomId);
         loadPhoneStockDisplayModes();
+        loadWeightRules();
         dismissScanToast();
         const approvalKey = getRoomApprovalSessionKey(store.roomId);
         isDeviceApproved = sessionStorage.getItem(approvalKey) === 'true';
@@ -5327,13 +5495,16 @@
         return;
       }
       const { format } = barcode;
-      const cleanEan = getCatalogEan(barcode.code, format);
+      const label = readWeightLabel(barcode.code, format);
+      const cleanEan = label?.ean || getCatalogEan(barcode.code, format);
       const item = localCatalog.get(cleanEan);
       const now = Date.now();
       const isPriceCheck = !isDeviceApproved || appMode === 'pricecheck';
+      // Labels of one product differ only in weight, so the price of each package is a new answer.
+      const priceCheckCode = label ? label.digits : cleanEan;
       if (!isPriceCheck) {
         lastPriceCheckCode = '';
-      } else if (!isManual && cleanEan === lastPriceCheckCode) {
+      } else if (!isManual && priceCheckCode === lastPriceCheckCode) {
         const stillVisible = now - lastPriceCheckSeenAt < 1500;
         if (stillVisible) {
           lastPriceCheckSeenAt = now;
@@ -5341,25 +5512,38 @@
         }
         lastPriceCheckCode = '';
       }
+      const isPackage = Boolean(label?.ean) && !isPriceCheck && appMode === 'inventory';
+      // Two packages of the same weight have the same label. It counts again only after it has been out of view.
+      if (isPackage && !isManual) {
+        keepLabelsInView([label.digits], now);
+        if (countedLabels.has(label.digits)) {
+          pendingBarcodeConfirmation = null;
+          hintCountedLabel(label.digits, now);
+          return;
+        }
+      }
       // The pause between scans is for the camera; a code typed by hand is always meant.
       if (!isManual) {
         if (isScanCooldown) return;
-        if (cleanEan === lastScannedCode && (now - lastScannedTime < 2400)) return;
+        if (!isPackage && cleanEan === lastScannedCode && (now - lastScannedTime < 2400)) return;
       }
       if (isCameraResult) {
-        if (!confirmCameraBarcode(barcode.code, format, options.sequence, now, Boolean(item))) return;
+        // The catalog proves the product of a scale label, but not the weight, so a label needs as many reads as an unknown code.
+        if (!confirmCameraBarcode(barcode.code, format, options.sequence, now, Boolean(item) && !label)) return;
         if (allowAnyBarcodeOnce) resetBarcodeFilter();
       }
 
+      // Another code was accepted, so a label not seen lately is no longer in front of the camera.
+      countedLabels.forEach((entry, digits) => { if (now - entry.seenAt >= PACKAGE_REPEAT_MS) countedLabels.delete(digits); });
       // Only a new scan counts as activity: a code left in view must not keep the camera on.
-      if (cleanEan !== lastScannedCode) resetActivityTimer();
+      if (isPackage || cleanEan !== lastScannedCode) resetActivityTimer();
       dismissScanToast();
       const { name, price: basePriceEur } = getScanItemInfo(item);
 
       const isListedLabel = !isPriceCheck && appMode === 'labels' &&
         recentScansMemory.some(s => isSameEan(s.ean, cleanEan) && s.mode === 'labels');
       if (!item && !isListedLabel) {
-        openUnknownCodeDialog(cleanEan, format, isManual, isPriceCheck ? 'pricecheck' : appMode);
+        openUnknownCodeDialog(cleanEan, format, isManual, isPriceCheck ? 'pricecheck' : appMode, label);
         return;
       }
 
@@ -5369,12 +5553,25 @@
         isScanCooldown = true;
         lastScannedCode = cleanEan;
         lastScannedTime = now;
-        lastPriceCheckCode = cleanEan;
+        lastPriceCheckCode = priceCheckCode;
         lastPriceCheckSeenAt = now;
         playAudioTone('success');
         triggerHaptic('short');
-        showScanToast(name, cleanEan, basePriceEur, null, 0, getPhoneStockDisplayText(item, 'pricecheck'), true);
+        const stockText = getPhoneStockDisplayText(item, 'pricecheck');
+        if (label?.grams === 0) {
+          showScanToast(name, cleanEan, basePriceEur, null, 0, [`Uz etiķetes norādīts ${formatKg(0)}`, stockText].filter(Boolean).join('\n'), true);
+        } else if (label) {
+          const weightText = `${formatKg(label.grams)} × ${basePriceEur} €/kg`;
+          showScanToast(name, cleanEan, getPackagePrice(label.grams, basePriceEur), null, 0, [weightText, stockText].filter(Boolean).join('\n'), true);
+        } else {
+          showScanToast(name, cleanEan, basePriceEur, null, 0, stockText, true);
+        }
         setTimeout(() => { isScanCooldown = false; }, 1400);
+        return;
+      }
+
+      if (isPackage) {
+        await countPackage(label, name, isManual);
         return;
       }
 
@@ -5416,7 +5613,170 @@
       isScanCooldown = true;
       playAudioTone('success');
       triggerHaptic('short');
-      await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'qty');
+      // Shops that keep scale goods as full codes: a label without weight looks exactly like the product's own code.
+      const hasNoWeight = splitWeightLabel(barcode.code, format)[0]?.grams === 0;
+      await openQtyModalVariantsB(cleanEan, name, basePriceEur, false, 'qty', hasNoWeight
+        ? { qty: '0', note: `Uz etiķetes norādīts ${formatKg(0)}. Ievadi svaru.` } : {});
+    }
+
+    // In cents, so that 0.290 kg × 5.49 € is exactly 1.59 €.
+    function getPackagePrice(grams, pricePerKg) {
+      return (Math.round(grams * Math.round(Number(pricePerKg) * 100) / 1000) / 100).toFixed(2);
+    }
+
+    function formatPackageCount(count) {
+      return `${count} ${count % 10 === 1 && count % 100 !== 11 ? 'paka' : 'pakas'}`;
+    }
+
+    function getPackageTotalText(scans) {
+      return `Kopā ${formatKg(scans.reduce((sum, scan) => sum + toGrams(scan.qty), 0))} · ${formatPackageCount(scans.length)}`;
+    }
+
+    function rememberLabel(digits, isCounted) {
+      const now = Date.now();
+      countedLabels.set(digits, { seenAt: now, hintAt: now + PACKAGE_TOAST_MS, isCounted });
+      lastScannedCode = '';
+      lastScannedTime = 0;
+    }
+
+    // Gets every code of the frame: of two packages side by side only the nearer one is scanned, but both are in view.
+    function keepLabelsInView(codes, now = Date.now()) {
+      codes.forEach(code => {
+        const digits = String(code).padStart(13, '0');
+        const entry = countedLabels.get(digits);
+        if (!entry) return;
+        if (now - entry.seenAt < PACKAGE_REPEAT_MS) entry.seenAt = Math.max(entry.seenAt, now);
+        else countedLabels.delete(digits);
+      });
+    }
+
+    // While the camera was off nobody saw whether the package was taken away, so it is not counted again by itself.
+    function holdCountedLabels() {
+      const now = Date.now();
+      countedLabels.forEach((entry, digits) => {
+        if (!entry.isCounted) { countedLabels.delete(digits); return; }
+        entry.seenAt = Math.max(entry.seenAt, now + PACKAGE_REPEAT_MS);
+        entry.hintAt = now + PACKAGE_REPEAT_MS;
+      });
+    }
+
+    // Says once why nothing happens, and never covers another message.
+    function hintCountedLabel(digits, now) {
+      const entry = countedLabels.get(digits);
+      if (!entry.isCounted || now < entry.hintAt || !document.getElementById('toastScanOverlay').classList.contains('hidden')) return;
+      entry.hintAt = Infinity;
+      showPackageToast('⚠️ Šī etiķete jau noskenēta', 'Cita paka ar tādu pašu svaru?', 'Paņem to no kameras nost uz 2 sekundēm un skenē vēlreiz.');
+    }
+
+    async function countPackage(label, name, isManual) {
+      isScanCooldown = true;
+      if (label.grams === 0) {
+        rememberLabel(label.digits, false);
+        playAudioTone('warning');
+        triggerHaptic('warning');
+        showPackageToast(`⚠️ Uz etiķetes norādīts ${formatKg(0)}`, name, 'Nav pieskaitīts. Atrodi preci ar «Meklēt» un ievadi svaru.');
+        setTimeout(() => { isScanCooldown = false; }, 1400);
+        return;
+      }
+      if (label.grams > toGrams(weightRules.maxKgWarning)) {
+        // Not awaited: an open question must not count as unfinished saving.
+        void askHeavyPackage(label, name, isManual);
+        return;
+      }
+      await savePackage(label);
+    }
+
+    async function askHeavyPackage(label, name, isManual) {
+      const roomId = getRoomId();
+      if (isCameraRunning) pauseCamera();
+      playAudioTone('warning');
+      triggerHaptic('warning');
+      const isAccepted = await openAppDialog({
+        title: `Pārbaudi svaru: ${formatKg(label.grams)} — pieskaitīt?`,
+        message: name, okLabel: 'Pieskaitīt', cancelLabel: isManual ? 'Atcelt' : 'Skenēt vēlreiz', isCancelMain: true
+      });
+      const isStillValid = isDeviceApproved && appMode === 'inventory' && getRoomId() === roomId && localCatalog.has(label.ean);
+      if (isAccepted && isStillValid) {
+        await savePackage(label);
+      } else {
+        if (isAccepted) appAlert('Paka nav pieskaitīta', 'Režīms, atļauja vai preču bāze tikmēr mainījās. Skenē vēlreiz.');
+        setTimeout(() => { isScanCooldown = false; }, 1400);
+      }
+      await restoreCameraAfterQuestion();
+    }
+
+    // An ordinary inventory scan of the catalog product with the weight as its quantity.
+    async function savePackage(label) {
+      const now = Date.now();
+      const { name, price } = getScanItemInfo(localCatalog.get(label.ean));
+      const record = {
+        id: 'inv_' + now + '_' + Math.random().toString(36).substring(2, 6),
+        deviceId: getDeviceId(),
+        workerName: getWorkerName(),
+        allowInventoryPriceEdit: isPricePromptEnabled,
+        ean: label.ean,
+        name,
+        basePrice: price,
+        price,
+        qty: label.grams / 1000,
+        isUnknown: false,
+        photos: [],
+        photoBase64: null,
+        mode: 'inventory',
+        timestamp: now,
+        synced: false,
+        isPackage: true
+      };
+      isScanCooldown = true;
+      rememberLabel(label.digits, true);
+      setTimeout(() => { isScanCooldown = false; }, 1400);
+      try {
+        await saveScanToDb(record);
+      } catch (error) {
+        if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
+        console.error('Neizdevās lokāli saglabāt pakas svaru.', error);
+        countedLabels.delete(label.digits);
+        playAudioTone('warning');
+        triggerHaptic('warning');
+        // After typing the camera is off and waits for this message to be closed.
+        void appAlert('Paka nav pieskaitīta', error.message || 'Mēģini vēlreiz.').then(() => {
+          if (!isCameraRunning && !isAnyModalOpen()) return startCameraWithSelectedLens();
+        });
+        return;
+      }
+      rememberRecentScan(record);
+      renderRecentScans();
+      sendScanToMqtt(record);
+      updateSyncQueueBadge();
+      playAudioTone('success');
+      triggerHaptic('short');
+      const row = getScanRows(recentScansMemory).find(scans => scans.includes(record));
+      const stockText = getPhoneStockDisplayText(localCatalog.get(label.ean), 'inventory');
+      showPackageToast(name, `+${formatKg(label.grams)}`, [getPackageTotalText(row), stockText].filter(Boolean).join('\n'), record.id);
+    }
+
+    function showPackageToast(title, text, detail, undoId = '') {
+      showScanToast(title, '', '', null, PACKAGE_TOAST_MS, detail);
+      const sub = document.getElementById('toastScanSub');
+      sub.innerText = text;
+      sub.classList.toggle('is-weight', Boolean(undoId));
+      const undo = document.getElementById('toastScanUndo');
+      undo.classList.toggle('hidden', !undoId);
+      // A tap meant for the previous message must not remove the package that has just replaced it.
+      const shownAt = Date.now();
+      undo.onclick = () => { if (undoId && Date.now() - shownAt > 400) undoPackage(undoId); };
+    }
+
+    async function undoPackage(scanId) {
+      const scan = recentScansMemory.find(entry => entry.id === scanId);
+      dismissScanToast();
+      if (!scan) return;
+      // The package is usually still in front of the camera.
+      holdCountedLabels();
+      const row = getScanRows(recentScansMemory).find(scans => scans.includes(scan)).filter(entry => entry !== scan);
+      await deleteScan(scanId);
+      triggerHaptic('short');
+      showPackageToast(scan.name, `Atcelts ${formatKg(toGrams(scan.qty))}`, row.length ? getPackageTotalText(row) : null);
     }
 
     async function saveLabelScan(ean, item) {
@@ -5464,7 +5824,7 @@
 
     // Nothing is saved and no other dialog opens for a code outside the catalog until the worker has compared it.
     // It is asked every time: the next unknown code can be a misread too.
-    function openUnknownCodeDialog(code, format, isManual, mode) {
+    function openUnknownCodeDialog(code, format, isManual, mode, label = null) {
       pendingUnknownScan = { code, format, isManual, mode, roomId: getRoomId() };
       pendingBarcodeConfirmation = null;
       const hasCatalog = isCatalogLoaded();
@@ -5474,7 +5834,12 @@
       document.getElementById('unknownCodeMessage').textContent = hasCatalog
         ? 'Kods var būt nolasīts nepareizi, vai arī prece vēl nav bāzē. Salīdzini ciparus ar iepakojumu.'
         : 'Tālrunī nav šī veikala preču bāzes, tāpēc nevar pārbaudīt, vai prece ir zināma.';
-      fillScanCode(document.getElementById('unknownCodeValue'), code);
+      const codeElement = document.getElementById('unknownCodeValue');
+      if (label) fillWeightLabelCode(codeElement, label);
+      else fillScanCode(codeElement, code);
+      document.getElementById('unknownCodeWeight').textContent = label
+        ? `Prefikss ${label.prefix} · Kods ${label.code} · Svars ${formatKg(label.grams)}` : '';
+      show('unknownCodeWeight', Boolean(label));
       document.getElementById('unknownCodeFormat').textContent = BARCODE_FORMAT_LABELS[format] || 'Kods';
       show('unknownCodeShortWarning', format !== 'ean_13');
       show('unknownCodeLabelNote', hasCatalog && isLabel);
@@ -5503,7 +5868,7 @@
       return scan;
     }
 
-    async function restoreCameraAfterUnknownCode() {
+    async function restoreCameraAfterQuestion() {
       clearCameraSleep();
       resetActivityTimer();
       if (isCameraRunning) await resumeCamera();
@@ -5516,7 +5881,7 @@
     async function cancelUnknownCode() {
       if (!pendingUnknownScan || isSavingUnknownLabel) return;
       closeUnknownCodeDialog();
-      await restoreCameraAfterUnknownCode();
+      await restoreCameraAfterQuestion();
     }
 
     async function retryUnknownCode() {
@@ -5537,13 +5902,21 @@
       // The right to scan, the mode or the shop may have changed while the question was open.
       if (!isDeviceApproved || appMode !== scan.mode || getRoomId() !== scan.roomId) return cancelUnknownCode();
       // The catalog may have arrived while the question was open.
-      const ean = getCatalogEan(scan.code, scan.format);
+      const label = readWeightLabel(scan.code, scan.format);
+      const ean = label?.ean || getCatalogEan(scan.code, scan.format);
       const item = localCatalog.get(ean) || null;
       if (scan.mode !== 'labels') {
         closeUnknownCodeDialog();
         isScanCooldown = true;
         const { name, price } = getScanItemInfo(item);
-        await openQtyModalVariantsB(ean, name, price, !item, scan.mode === 'repricing' ? 'price' : 'qty');
+        // The product came with the catalog while the question was open, so its package is counted like any other.
+        if (label?.ean && scan.mode === 'inventory') {
+          await countPackage(label, name, scan.isManual);
+          if (!isAppDialogOpen()) await restoreCameraAfterQuestion();
+          return;
+        }
+        await openQtyModalVariantsB(ean, name, price, !item, scan.mode === 'repricing' ? 'price' : 'qty',
+          label ? { qty: String(label.grams / 1000) } : {});
         return;
       }
       if (recentScansMemory.some(entry => isSameEan(entry.ean, ean) && entry.mode === 'labels')) return cancelUnknownCode();
@@ -5556,7 +5929,7 @@
         await saveLabelScan(ean, item);
         pendingUnknownScan = null;
         document.getElementById('unknownCodeModal').classList.add('hidden');
-        await restoreCameraAfterUnknownCode();
+        await restoreCameraAfterQuestion();
       } catch (error) {
         if (softRefreshLocked) softRefreshFailure = softRefreshFailure || error;
         console.error('Neizdevās saglabāt cenu zīmes skenējumu.', error);
@@ -5573,6 +5946,8 @@
       if (!overlay) return;
       const isWarning = name.startsWith('⚠️');
       overlay.classList.toggle('is-warning', isWarning);
+      document.getElementById('toastScanUndo').classList.add('hidden');
+      document.getElementById('toastScanSub').classList.remove('is-weight');
       document.getElementById('toastScanTitle').innerText = isWarning ? name.replace(/^⚠️\s*/, '') : name;
       document.getElementById('toastScanSub').innerText = isPriceAnswer ? ean : `${ean} • ${price} €`;
       const stockEl = document.getElementById('toastScanStock');
@@ -5587,6 +5962,8 @@
       else { qtyEl.classList.add('hidden'); }
       overlay.classList.remove('hidden');
       clearTimeout(window._toastTimeout);
+      // With the camera off the message lies over the header, so even a price must not stay there.
+      if (!duration && isCameraManuallyDisabled) duration = PACKAGE_TOAST_MS;
       window._toastTimeout = duration > 0 ? setTimeout(() => { overlay.classList.add('hidden'); }, duration) : null;
     }
 
@@ -5881,10 +6258,10 @@
       setManualEan('');
       await onBarcodeDetected(code, { source: 'manual' });
       // Modes that open no dialog continue scanning.
-      if (!isCameraRunning && !isAnyModalOpen()) await startCameraWithSelectedLens();
+      if (!isCameraRunning && !isAnyModalOpen() && !isAppDialogOpen()) await startCameraWithSelectedLens();
     }
 
-    async function openQtyModalVariantsB(ean, name, basePrice, isUnknown, initialStep = 'qty') {
+    async function openQtyModalVariantsB(ean, name, basePrice, isUnknown, initialStep = 'qty', { qty = '1', note = '' } = {}) {
       await stopCameraSafely();
       let startingPrice = basePrice;
 
@@ -5895,8 +6272,11 @@
 
       activeScanData = { ean, name, basePrice, isUnknown, mode: appMode };
       currentScanPhotos = [];
-      keypadQtyValue = "1";
+      keypadQtyValue = qty;
       keypadPriceValue = startingPrice;
+      const noteElement = document.getElementById('qtyModalNote');
+      noteElement.textContent = note;
+      noteElement.classList.toggle('hidden', !note);
 
       document.getElementById('modalItemName').innerText = name;
       fillScanCode(document.getElementById('modalItemEan'), ean);
@@ -6138,7 +6518,8 @@
       return base.toFixed(2) === price.toFixed(2) ? null : { text: base.toFixed(2), isRaised: price > base };
     }
 
-    function getQuantityHtml(qty) {
+    function getQuantityHtml(qty, isPackage = false) {
+      if (isPackage) return `${Number(qty).toFixed(3)} <span class="scan-unit is-kg">kg</span>`;
       return Number.isInteger(qty) ? `${qty} <span class="scan-unit">gab.</span>` : `${Number(qty)} <span class="scan-unit is-kg">kg</span>`;
     }
 
@@ -6151,6 +6532,17 @@
       element.replaceChildren(code.slice(0, -4), tail);
     }
 
+    // Groups are set apart with margins, not spaces, so a copied code stays whole.
+    function fillWeightLabelCode(element, { digits, prefix, code, weight }) {
+      const rest = digits.slice(prefix.length + code.length, 12 - weight.length);
+      element.replaceChildren(...[[prefix], [code], [rest], [weight, true], [digits.slice(12)]].filter(([text]) => text).map(([text, isWeight]) => {
+        const part = document.createElement(isWeight ? 'b' : 'span');
+        part.className = 'code-part';
+        part.textContent = text;
+        return part;
+      }));
+    }
+
     function renderRecentScans() {
       const list = document.getElementById('recentScansList');
       const filtered = recentScansMemory.filter(x => x.mode === appMode);
@@ -6161,17 +6553,23 @@
       }
 
       list.innerHTML = '';
-      filtered.forEach(it => {
+      getScanRows(filtered).forEach(scans => {
+        const it = scans[0];
+        const isSynced = scans.every(scan => scan.synced);
+        const qty = scans.length > 1 ? scans.reduce((sum, scan) => sum + toGrams(scan.qty), 0) / 1000 : it.qty;
+        const open = () => scans.length > 1 ? openPackageSheet(scans) : openEditModal(it.id);
         const row = document.createElement('div');
         row.className = "px-3 py-1.5 flex items-center gap-3 transition cursor-pointer active:bg-raised";
-        row.onclick = () => openEditModal(it.id);
+        row.onclick = open;
 
         const timeStr = new Date(it.timestamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
-        const statusDescription = it.adminMissing ? 'Nav Admin sarakstā, jāizvēlas darbība' : it.synced ? 'Nosūtīts' : 'Gaida nosūtīšanu';
+        const statusDescription = it.adminMissing ? 'Nav Admin sarakstā, jāizvēlas darbība' : isSynced ? 'Nosūtīts' : 'Gaida nosūtīšanu';
         const syncStatus = it.adminMissing
           ? `<span class="chip chip-bad" title="${statusDescription}">Nav Admin</span>`
-          : `<span class="shrink-0 ${it.synced ? 'text-ok' : 'text-warn'}" role="img" aria-label="${statusDescription}" title="${statusDescription}">${appIcon(it.synced ? 'check' : 'clock', 'h-4 w-4')}</span>`;
-        const quantityText = `${it.qty} ${Number.isInteger(it.qty) ? 'gab.' : 'kg'}`;
+          : `<span class="shrink-0 ${isSynced ? 'text-ok' : 'text-warn'}" role="img" aria-label="${statusDescription}" title="${statusDescription}">${appIcon(isSynced ? 'check' : 'clock', 'h-4 w-4')}</span>`;
+        const packageCount = scans.length > 1 ? formatPackageCount(scans.length) : '';
+        const quantityText = it.isPackage ? [formatKg(toGrams(qty)), packageCount].filter(Boolean).join(', ')
+          : `${it.qty} ${Number.isInteger(it.qty) ? 'gab.' : 'kg'}`;
         const priceText = `${it.price || '0.00'} €`;
         const isPriceMain = it.mode === 'repricing' || it.mode === 'labels';
         const missing = isScanMissingFromCatalog(it);
@@ -6185,7 +6583,7 @@
 
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
-        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceDescription}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai ${it.adminMissing ? 'izvēlētos' : 'labotu'}.`);
+        row.setAttribute('aria-label', `${it.name}, ${quantityText}, ${priceDescription}. ${missing ? 'Nav bāzē. ' : ''}${statusDescription}. Pieskaries, lai ${it.adminMissing || packageCount ? 'izvēlētos' : 'labotu'}.`);
         // The value the worker checks (counted quantity, or the price in price modes) is the large one.
         row.innerHTML = `
           <div class="min-w-0 flex-1">
@@ -6193,11 +6591,12 @@
             <div class="flex min-w-0 flex-wrap items-center gap-x-2">
               <p class="scan-code shrink-0 whitespace-nowrap text-xs leading-5 font-mono text-ink-mute"></p>
               ${missing ? '<span class="chip chip-warn">Nav bāzē</span>' : ''}
+              ${packageCount ? `<span class="shrink-0 whitespace-nowrap text-xs leading-5 font-semibold text-ink-soft">${packageCount}</span>` : ''}
               ${!isPriceMain || changedBase ? `<span class="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-ink-mute">${timeStr}</span>` : ''}
             </div>
           </div>
           <div class="shrink-0 whitespace-nowrap text-right font-mono tabular-nums">
-            <p class="scan-value ${isPriceMain ? 'is-price' : ''} ${changedBase ? 'is-changed' : ''} text-base leading-5 font-semibold text-ink">${isPriceMain ? priceHtml : getQuantityHtml(it.qty)}</p>
+            <p class="scan-value ${isPriceMain ? 'is-price' : ''} ${changedBase ? 'is-changed' : ''} text-base leading-5 font-semibold text-ink">${isPriceMain ? priceHtml : getQuantityHtml(qty, it.isPackage)}</p>
             <p class="text-xs leading-5 text-ink-soft">${secondaryHtml}</p>
           </div>
           ${syncStatus}
@@ -6207,10 +6606,34 @@
         row.onkeydown = event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
-          openEditModal(it.id);
+          open();
         };
         list.appendChild(row);
       });
+    }
+
+    // One row can hold several packages, so the worker first chooses which one to correct.
+    async function openPackageSheet(scans) {
+      await stopCameraSafely();
+      document.getElementById('selectSheetTitle').textContent = scans[0].name;
+      document.getElementById('selectSheetOptions').replaceChildren(...scans.map(scan => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const weight = document.createElement('span');
+        weight.className = 'font-semibold tabular-nums';
+        weight.textContent = formatKg(toGrams(scan.qty));
+        const time = document.createElement('span');
+        time.className = 'ml-auto text-sm tabular-nums text-ink-soft';
+        time.textContent = new Date(scan.timestamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
+        button.append(weight, time);
+        button.insertAdjacentHTML('beforeend', appIcon('chevron'));
+        button.onclick = () => {
+          document.getElementById('selectSheet').classList.add('hidden');
+          openEditModal(scan.id);
+        };
+        return button;
+      }));
+      document.getElementById('selectSheet').classList.remove('hidden');
     }
 
     async function openScanHistorySearch() {
@@ -6277,7 +6700,7 @@
       details.append(name, metadata);
       const quantity = document.createElement('span');
       quantity.className = 'scan-qty shrink-0 whitespace-nowrap font-mono text-ink';
-      quantity.innerHTML = getQuantityHtml(scan.qty);
+      quantity.innerHTML = getQuantityHtml(scan.qty, scan.isPackage);
       const missing = isScanMissingFromCatalog(scan);
       if (missing) {
         const badge = document.createElement('span');
@@ -6300,7 +6723,11 @@
       await stopCameraSafely();
       const all = await getAllScansFromDb();
       const item = all.find(x => x.id === scanId);
-      if (!item) return;
+      if (!item) {
+        // Removed from the list meanwhile.
+        void startCameraWithSelectedLens();
+        return;
+      }
       if (item.adminMissing) {
         openMissingScanModal(item);
         return;
@@ -6446,7 +6873,11 @@
 
     async function deleteCurrentEditScan() {
       if (!currentEditScanId) return;
-      const deleteId = currentEditScanId;
+      await deleteScan(currentEditScanId);
+      closeEditModal();
+    }
+
+    async function deleteScan(deleteId) {
       const db = await openDb();
       let found = false;
       await new Promise((resolve, reject) => {
@@ -6474,7 +6905,6 @@
       });
       if (!found) throw new Error('Skenējums vairs nav atrodams.');
       recentScansMemory = recentScansMemory.filter(x => x.id !== deleteId);
-      closeEditModal();
       renderRecentScans();
       updateSyncQueueBadge();
       flushOutbox();
@@ -6636,6 +7066,8 @@
     onBarcodeDetected = trackPersistence(onBarcodeDetected, { ignoreWhenLocked: true });
     addUnknownCode = trackPersistence(addUnknownCode, { ignoreWhenLocked: true });
     confirmScan = trackPersistence(confirmScan, { ignoreWhenLocked: true });
+    savePackage = trackPersistence(savePackage, { ignoreWhenLocked: true });
+    undoPackage = trackPersistence(undoPackage, { ignoreWhenLocked: true, notify: true });
     saveCurrentEditScan = trackPersistence(saveCurrentEditScan, { ignoreWhenLocked: true, notify: true });
     deleteCurrentEditScan = askBefore(() => {
       const scanId = currentEditScanId;
@@ -6773,8 +7205,8 @@
       }
     });
 
-    const APP_UPDATE_VERSION = '2.71';
-    const APP_UPDATE_SUMMARY = 'V2.71 — Iestatījumos ir instrukcija «Kā lietot».';
+    const APP_UPDATE_VERSION = '2.72';
+    const APP_UPDATE_SUMMARY = 'V2.72 — Svaru etiķetes: svars inventūrā pieskaitās pats.';
     document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = `V${APP_UPDATE_VERSION}`; });
     const UPDATE_SEEN_VERSION_KEY = 'ean-skeneris-update-seen-version';
     const UPDATE_RELOAD_SOURCE_KEY = 'ean-skeneris-update-reload-source';
@@ -6947,6 +7379,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       loadPhoneStockDisplayModes();
+      loadWeightRules();
       await loadCatalogFromDb();
 
       const activeRoomId = getRoomId();
